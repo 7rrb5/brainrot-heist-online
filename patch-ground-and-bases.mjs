@@ -181,5 +181,7 @@ main=replaceOnce(main,
 "player.position.set(0,0,7);scene.add(player);updateHeldTool();",
 "player.position.set(0,0,7);player.isGrounded=true;scene.add(player);updateHeldTool();",
 "player initial grounded state");
+main=replaceOnce(main,'mesh(box(.62,.25,.78,.07),shoe,0,-.93,.105,pivot);','mesh(box(.62,.25,.78,.07),shoe,0,-.78,.105,pivot);','player shoe height');
+main=replaceOnce(main,'brainrot.group.position.y+=.4;brainrot.restY=brainrot.group.position.y;','brainrot.group.position.y+=.08;brainrot.restY=brainrot.group.position.y;','scaled pedestal brainrot height');
 fs.writeFileSync(path,main);
 console.log('Applied level grass floor, 60% map and original bases, ownership-aware laser gates, fixed y=0 player/y=.8 Brainrots, shared collision geometry and mobile performance options.');
