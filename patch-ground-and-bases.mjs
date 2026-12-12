@@ -58,7 +58,7 @@ main=replaceBlock(main,'async function loadMap(){','\nfunction buildFallbackMap(
 
 const floorCollisionBlock=[
 "function buildFallbackMap(){",
-" const road=new THREE.Mesh(new THREE.RingGeometry(11,16,64),sharedMaterial(0x85a85d,.9,0));road.rotation.x=-Math.PI/2;road.position.y=.015;road.scale.setScalar(.6);scene.add(road);",
+" /* Unified grass plane is the only ground surface in fallback mode. */",
 "}",
 "function getGroundHeight(){return 0}",
 "function refreshWorldElevations(){",
@@ -181,6 +181,7 @@ main=replaceOnce(main,
 "player.position.set(0,0,7);scene.add(player);updateHeldTool();",
 "player.position.set(0,0,7);player.isGrounded=true;scene.add(player);updateHeldTool();",
 "player initial grounded state");
+main=replaceOnce(main,'if(b.group.position.z>33){scene.remove(b.group);b.source=\'gone\'}','if(b.group.position.z>20.4){scene.remove(b.group);b.source=\'gone\'}','scaled conveyor endpoint');
 main=replaceOnce(main,'mesh(box(.62,.25,.78,.07),shoe,0,-.93,.105,pivot);','mesh(box(.62,.25,.78,.07),shoe,0,-.78,.105,pivot);','player shoe height');
 main=replaceOnce(main,'brainrot.group.position.y+=.4;brainrot.restY=brainrot.group.position.y;','brainrot.group.position.y+=.08;brainrot.restY=brainrot.group.position.y;','scaled pedestal brainrot height');
 fs.writeFileSync(path,main);
