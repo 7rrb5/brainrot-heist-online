@@ -191,6 +191,7 @@ curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-onl
 node /tmp/brainrot-patch-brainrot-surface-grounding.mjs
 
 # Apply textured grass to the replacement plane; preserve all original house and wall meshes.
+# Keep this patch after the pinned world-grounding scripts so it wins at build time.
 node --input-type=module <<'GRASS_PATCH'
 import fs from 'node:fs';
 const file='src/main.js';
