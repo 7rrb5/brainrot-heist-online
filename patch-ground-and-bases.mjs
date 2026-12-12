@@ -169,7 +169,7 @@ main=replaceOnce(main,
 "b.group.position.copy(player.position).add(new THREE.Vector3(0,3.35,0));",
 "initial carried brainrot height");
 main=replaceOnce(main,
-"const distance=innerWidth<700?13:16,offset=new THREE.Vector3(Math.sin(yaw)*distance,Math.max(4,distance*Math.sin(pitch)+3),Math.cos(yaw)*distance);",
+"const distance=12,offset=new THREE.Vector3(Math.sin(yaw)*distance,8,Math.cos(yaw)*distance);",
 "const distance=12,offset=new THREE.Vector3(Math.sin(yaw)*distance,8,Math.cos(yaw)*distance);",
 "fixed rear camera");
 main=replaceOnce(main,
