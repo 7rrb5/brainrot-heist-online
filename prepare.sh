@@ -63,7 +63,7 @@ const bootBlock = [
 "async function boot(){",
 "  startLoadingStats();",
 "  initRenderer(); progress(4,'تهيئة محرك Three.js…');",
-"  buildLighting(); buildGround(); buildBases(); buildConveyor(); buildPlayer();",
+"  buildLighting(); buildGround(); buildBases();",
 "  progress(5,'تحميل خريطة Steal a Brainrot الأصلية…');",
 "  await loadMap();",
 "  progress(9,'تحميل كتالوج الشخصيات…');",
