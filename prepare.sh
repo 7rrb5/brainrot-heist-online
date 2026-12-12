@@ -167,6 +167,6 @@ node /tmp/brainrot-patch-game.mjs
 ROBLOX_PATCH_REVISION="5dd19871b12a789cc98ff5cd312584bf5d6cfd1f"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${ROBLOX_PATCH_REVISION}/patch-roblox.mjs" -o /tmp/brainrot-patch-roblox.mjs
 node /tmp/brainrot-patch-roblox.mjs
-GROUND_PATCH_REVISION="360b7f1c6d3044b68c86502076859010c8ada800"
+GROUND_PATCH_REVISION="7b039a8ea0c0350fed0035082ba06be9ac788472"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${GROUND_PATCH_REVISION}/patch-ground-and-bases.mjs" -o /tmp/brainrot-patch-ground.mjs
 node /tmp/brainrot-patch-ground.mjs
