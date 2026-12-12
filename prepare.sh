@@ -135,6 +135,9 @@ const worldSetupBlock = [
 " player.position.set(0,0,7);scene.add(player);",
 "}"
 ].join('\\n');
+const basesMarker = '\nfunction buildBases()';
+if (!main.includes(basesMarker)) throw new Error('Missing buildBases insertion point');
+main = main.replace(basesMarker, '\n' + worldSetupBlock + basesMarker);
 const oldCatch = "boot().catch(err=>{console.error(err);$('loading-text').textContent='تعذر تشغيل اللعبة: '+err.message;progress(100)});";
 const newCatch = "boot().catch(err=>{console.error(err);clearInterval(loadMonitor.timer);$('loading-text').textContent='تعذر تشغيل اللعبة: '+err.message;if($('load-detail'))$('load-detail').textContent='أعد تحميل الصفحة. إذا استمرت المشكلة، تحقق من اتصال الإنترنت.';if($('load-remaining'))$('load-remaining').textContent='—'});";
 if (!main.includes(oldCatch)) throw new Error('Boot error handler not found');
