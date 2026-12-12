@@ -5,7 +5,7 @@ function once(from,to,label){if(!main.includes(from))throw new Error('Missing '+
 function block(start,end,replacement,label){const a=main.indexOf(start),b=main.indexOf(end,a+start.length);if(a<0||b<0)throw new Error('Missing '+label);main=main.slice(0,a)+replacement+'\n'+main.slice(b)}
 
 // Restore the original FBX at its full normalized scale (not the temporary 18% scale).
-once('const finalScale=normalization*.18;','const finalScale=normalization;','restore original map scale');
+once('const finalScale=normalization*.18;','const finalScale=normalization*.5;','scale complete original map to 50 percent');
 once('if(flat&&broad&&atBottom){o.visible=false;o.userData.replacedByGrassFloor=true;return}',
      '/* Keep every original FBX mesh visible, including its original floor and materials. */',
      'keep original map floor');
@@ -19,7 +19,7 @@ block('function buildGround(){','\nasync function loadMap()',
 // Calculate the true lowest point of the complete avatar rig after scaling.
 // The bottom of the shoes is now exactly at the player root (the walkable floor).
 once('playerMesh.scale.setScalar(.72);playerMesh.position.y=0;player.add(playerMesh);',
-     'playerMesh.scale.setScalar(.72);playerMesh.position.y=0;player.add(playerMesh);playerMesh.updateMatrixWorld(true);const shoeBounds=new THREE.Box3().setFromObject(playerMesh);playerMesh.position.y-=shoeBounds.min.y;',
+     'playerMesh.scale.setScalar(.72);playerMesh.position.y=0;player.add(playerMesh);playerMesh.updateMatrixWorld(true);const shoeBounds=new THREE.Box3().setFromObject(playerMesh);playerMesh.position.y-=shoeBounds.min.y;const footSupport=new THREE.Mesh(new THREE.CircleGeometry(.52,32),new THREE.MeshBasicMaterial({color:0x8dffc0,transparent:true,opacity:.16,depthWrite:false,depthTest:true,side:THREE.DoubleSide}));footSupport.name='TransparentPlayerFootSupport';footSupport.rotation.x=-Math.PI/2;footSupport.position.set(0,.018,0);footSupport.renderOrder=2;player.add(footSupport);player.userData.supportMesh=footSupport;player.userData.lastSafeGroundY=2;',
      'align shoe soles to root using real rig bounds');
 
 // Ground height is obtained from the restored FBX floor. The Y=2 fallback is used only
@@ -27,11 +27,11 @@ once('playerMesh.scale.setScalar(.72);playerMesh.position.y=0;player.add(playerM
 block('function getGroundHeight(x=0,z=0){','\nfunction refreshWorldElevations()',
 [
 'function getGroundHeight(x=0,z=0){',
-' if(!worldMap||!worldMapBounds||!raycaster)return 2;',
-' raycaster.set(new THREE.Vector3(x,worldMapBounds.max.y+25,z),new THREE.Vector3(0,-1,0));',
-' const hits=raycaster.intersectObject(worldMap,true);',
-' for(const hit of hits){if(!hit.face)continue;const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);if(normal.y>.62)return hit.point.y+.025;}',
-' return 2;',
+' if(!worldMap||!worldMapBounds||!raycaster)return player?.userData?.lastSafeGroundY??2;',
+' raycaster.set(new THREE.Vector3(x,worldMapBounds.max.y+80,z),new THREE.Vector3(0,-1,0));',\n' raycaster.far=Math.max(120,worldMapBounds.max.y-worldMapBounds.min.y+100);',
+' const hits=raycaster.intersectObject(worldMap,true);let groundY=Infinity;',
+' for(const hit of hits){if(!hit.face)continue;const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);if(normal.y>.68&&hit.point.y>=worldMapBounds.min.y-.2&&hit.point.y<groundY)groundY=hit.point.y;}',
+' if(Number.isFinite(groundY)){const safe=groundY+.035;if(player)player.userData.lastSafeGroundY=safe;return safe;}',\n' return player?.userData?.lastSafeGroundY??2;',
 '}'
 ].join('\n'),'raycast original FBX floor');
 
