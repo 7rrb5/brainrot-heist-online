@@ -79,7 +79,7 @@ const playerBlock = [
 "function updateHeldTool(){",
 " if(!playerRig||!save)return;const id=save.equipped||'basic-bat';if(playerRig.toolId===id)return;",
 " if(playerRig.tool&&playerRig.tool.parent)playerRig.tool.parent.remove(playerRig.tool);",
-" const tool=new THREE.Group();tool.name='EquippedTool';const addToolMesh=(geo,material,x,y,z,parent)=>{const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};",
+" const tool=new THREE.Group();tool.name='EquippedTool';const box=(w,h,d,r=.07)=>new RoundedBoxGeometry(w,h,d,4,r);const addToolMesh=(geo,material,x,y,z,parent)=>{const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};",
 " if(id==='basic-bat'||id==='tung-bat'){",
 "  const special=id==='tung-bat';const handle=addToolMesh(new THREE.CylinderGeometry(.055,.065,.46,10),mat(0x65452b),0,-.13,0,tool);",
 "  const barrel=addToolMesh(new THREE.CylinderGeometry(special?.17:.115,special?.12:.085,.86,14),new THREE.MeshStandardMaterial({color:special?0x8267ff:0xc28a4c,metalness:.3,roughness:.38,emissive:special?0x4c2cba:0x2f1705,emissiveIntensity:.42}),0,.42,0,tool);",
