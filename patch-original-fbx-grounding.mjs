@@ -12,7 +12,7 @@ if(!main.includes('let replacementGrassFloor=null;')){
 const floorLogic=[
 '   // Remove only the broad, flat, dark mesh at the very bottom of the imported FBX.',
 '   // Buildings, walls, props and all other original meshes remain untouched.',
-'   if(flat&&broad&&atBottom&&looksLikeFloor){o.visible=false;return;}',
+'   if(flat&&atBottom){o.visible=false;return;}',
 '   o.castShadow=false;o.receiveShadow=true;o.frustumCulled=true;'
 ].join('\n');
 const oldFloor='   /* Keep every original FBX mesh visible, including its original floor and materials. */\n   o.castShadow=false;o.receiveShadow=true;o.frustumCulled=true;';
@@ -31,7 +31,7 @@ const newAdd=[
 '  // Replace the removed black FBX floor with one grass surface at its former top height.',
 '  replacementGrassFloor=new THREE.Mesh(',
 '   new THREE.PlaneGeometry(scaledSize.x*1.02,scaledSize.z*1.02),',
-'   new THREE.MeshStandardMaterial({color:0x4f9844,roughness:.96,metalness:0})',
+'   new THREE.MeshStandardMaterial({color:0x4b963d,roughness:1,metalness:0})',
 '  );',
 "  replacementGrassFloor.name='ReplacementGrassFloor';",
 '  replacementGrassFloor.rotation.x=-Math.PI/2;',
