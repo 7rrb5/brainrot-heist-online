@@ -14,12 +14,12 @@ function updateBrainrots(now,dt=1/60){
   for(const brainrot of brainrots){
     if(!brainrot || !brainrot.group || brainrot.source === 'carried' || brainrot.source === 'gone') continue;
     const group = brainrot.group;
-    const floorY = getGroundHeight(group.position.x, group.position.z);
+    const referenceY = Number.isFinite(group.userData.groundReferenceY) ? group.userData.groundReferenceY : 2;\n    const floorY = getGroundHeight(group.position.x, group.position.z, referenceY);
     if(!Number.isFinite(floorY)) continue;
     group.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(group);
     if(bounds.isEmpty() || !Number.isFinite(bounds.min.y)) continue;
-    const correction = floorY + 0.035 - bounds.min.y;
+    group.userData.groundReferenceY = floorY;\n    const correction = floorY + 0.035 - bounds.min.y;
     if(Number.isFinite(correction) && Math.abs(correction) < 100){
       group.position.y += correction;
       group.updateMatrixWorld(true);
