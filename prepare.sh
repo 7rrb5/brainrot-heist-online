@@ -185,3 +185,7 @@ node /tmp/brainrot-patch-restore-map.mjs
 # Apply the focused grounding fix: walk on the imported FBX surface only.
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/a5fd733ab9d1c438c171c3195ed917bc187256de/patch-original-fbx-grounding.mjs" -o /tmp/brainrot-patch-original-fbx-grounding.mjs
 node /tmp/brainrot-patch-original-fbx-grounding.mjs
+# Keep every Brainrot model resting on the same imported FBX surface as the player.
+BRAINROT_SURFACE_PATCH_REVISION="b997b2f589985081c04804d95bf9a17ef81c79a0"
+curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${BRAINROT_SURFACE_PATCH_REVISION}/patch-brainrot-surface-grounding.mjs" -o /tmp/brainrot-patch-brainrot-surface-grounding.mjs
+node /tmp/brainrot-patch-brainrot-surface-grounding.mjs
