@@ -63,7 +63,7 @@ const bootBlock = [
 "async function boot(){",
 "  startLoadingStats();",
 "  initRenderer(); progress(4,'تهيئة محرك Three.js…');",
-"  buildLighting(); buildGround(); buildBases();",
+"  buildLighting(); buildGround(); buildBases(); buildConveyor(); buildPlayer();",
 "  progress(5,'تحميل خريطة Steal a Brainrot الأصلية…');",
 "  await loadMap();",
 "  progress(9,'تحميل كتالوج الشخصيات…');",
@@ -112,6 +112,29 @@ const modelBlock = [
 "}"
 ].join('\n');
 main = replaceBlock(main, "async function loadDefaultModels(){", "\nfunction buildBases()", modelBlock, "loadDefaultModels");
+const worldSetupBlock = [
+"function buildConveyor(){",
+" centerBelt=new THREE.Group();centerBelt.name='Central Conveyor';",
+" const belt=new THREE.Mesh(new THREE.BoxGeometry(14,.35,48),mat(0x263b36,.62,.15));belt.position.set(0,-.02,-13);centerBelt.add(belt);",
+" const deck=new THREE.Mesh(new THREE.BoxGeometry(12,.12,46),mat(0x536b5e,.7,.1));deck.position.set(0,.19,-13);centerBelt.add(deck);",
+" for(const x of [-6.4,6.4]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.35,.8,48),mat(0x9ab6a4,.4,.25));rail.position.set(x,.48,-13);centerBelt.add(rail)}",
+" for(let z=-34;z<=8;z+=4){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,1.6),new THREE.MeshBasicMaterial({color:0xffd05b}));stripe.position.set(0,.27,z);centerBelt.add(stripe)}",
+" scene.add(centerBelt);",
+"}",
+"function buildPlayer(){",
+" player=new THREE.Group();player.name='Player';player.userData={jumpV:0,speedUntil:0,gravityUntil:0,cloakUntil:0,stunnedUntil:0};",
+" playerMesh=new THREE.Group();",
+" const skin=mat(0xe9b98e,.72),shirt=mat(0x39b7a0,.72),pants=mat(0x344a77,.8),shoe=mat(0x20272b,.7);",
+" const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.58,1.05,4,8),shirt);torso.position.y=1.35;playerMesh.add(torso);",
+" const head=new THREE.Mesh(new THREE.SphereGeometry(.43,16,12),skin);head.position.y=2.38;playerMesh.add(head);",
+" const hair=new THREE.Mesh(new THREE.SphereGeometry(.45,12,8,0,Math.PI*2,0,Math.PI*.55),mat(0x30251f));hair.position.y=2.53;playerMesh.add(hair);",
+" for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.68,3,6),shirt);arm.position.set(side*.73,1.42,0);arm.rotation.z=side*.12;playerMesh.add(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.72,3,6),pants);leg.position.set(side*.25,.48,0);playerMesh.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.62),shoe);foot.position.set(side*.25,.12,.12);playerMesh.add(foot)}",
+" const eyeMat=new THREE.MeshBasicMaterial({color:0x182020});for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);eye.position.set(side*.15,2.4,.38);playerMesh.add(eye)}",
+" player.add(playerMesh);",
+" playerShadow=new THREE.Mesh(new THREE.CircleGeometry(.78,24),new THREE.MeshBasicMaterial({color:0x07100e,transparent:true,opacity:.28,depthWrite:false}));playerShadow.rotation.x=-Math.PI/2;playerShadow.position.y=.025;player.add(playerShadow);",
+" player.position.set(0,0,7);scene.add(player);",
+"}"
+].join('\\n');
 const oldCatch = "boot().catch(err=>{console.error(err);$('loading-text').textContent='تعذر تشغيل اللعبة: '+err.message;progress(100)});";
 const newCatch = "boot().catch(err=>{console.error(err);clearInterval(loadMonitor.timer);$('loading-text').textContent='تعذر تشغيل اللعبة: '+err.message;if($('load-detail'))$('load-detail').textContent='أعد تحميل الصفحة. إذا استمرت المشكلة، تحقق من اتصال الإنترنت.';if($('load-remaining'))$('load-remaining').textContent='—'});";
 if (!main.includes(oldCatch)) throw new Error('Boot error handler not found');
