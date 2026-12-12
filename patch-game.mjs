@@ -178,7 +178,7 @@ main=replaceBlock(main,'function updateBrainrots(now){','\nfunction eventStart',
 main=main.replace('function placeInBase(brainrot,base,slot){brainrot.group.position.copy(base.group.localToWorld(base.slots[slot].position.clone()));brainrot.group.position.y+=.4;','function placeInBase(brainrot,base,slot){brainrot.group.position.copy(base.group.localToWorld(base.slots[slot].position.clone()));brainrot.group.position.y+=.4;brainrot.restY=brainrot.group.position.y;');
 main=main.replace('function useItem(){const id=save.equipped;','function useItem(){if(player?.userData)player.userData.swingUntil=performance.now()+420;const id=save.equipped;');
 
-main=replaceBlock(main,'function tick(t){','\nboot().catch',[
+main=replaceBlock(main,'function tick(t){','\nfunction setupNetworkHooks',[
 "function tick(t){",
 " const dt=Math.min(clock.getDelta(),.04),now=performance.now();",
 " updateMovement(dt,now);updatePlayerAnimation(dt,now);updateHold(now);updateBases(now);updateEconomy(dt);updateBrainrots(now,dt);updateEvents(now);updateEffects(dt,now);updateCamera(dt);updateNetwork(now);animateConveyor(dt);renderer.render(scene,camera);",
