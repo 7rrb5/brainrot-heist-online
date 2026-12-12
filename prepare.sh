@@ -170,6 +170,6 @@ node /tmp/brainrot-patch-roblox.mjs
 GROUND_PATCH_REVISION="7b039a8ea0c0350fed0035082ba06be9ac788472"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${GROUND_PATCH_REVISION}/patch-ground-and-bases.mjs" -o /tmp/brainrot-patch-ground.mjs
 node /tmp/brainrot-patch-ground.mjs
-ORIGINAL_MAP_PATCH_REVISION="e7bd8cba5cf5903e4105903714b984858730d271"
+ORIGINAL_MAP_PATCH_REVISION="a44c6238816109c3e0e812199da0388908ab5787"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${ORIGINAL_MAP_PATCH_REVISION}/patch-original-map-scale.mjs" -o /tmp/brainrot-patch-original-map-scale.mjs
 node /tmp/brainrot-patch-original-map-scale.mjs
