@@ -173,3 +173,6 @@ node /tmp/brainrot-patch-ground.mjs
 ORIGINAL_MAP_PATCH_REVISION="a44c6238816109c3e0e812199da0388908ab5787"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${ORIGINAL_MAP_PATCH_REVISION}/patch-original-map-scale.mjs" -o /tmp/brainrot-patch-original-map-scale.mjs
 node /tmp/brainrot-patch-original-map-scale.mjs
+PLAYER_FLOOR_PATCH_REVISION="4f9eb9e035f78b77082585bd614f59f280a20131"
+curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${PLAYER_FLOOR_PATCH_REVISION}/patch-player-floor-and-original-map.mjs" -o /tmp/brainrot-patch-player-floor.mjs
+node /tmp/brainrot-patch-player-floor.mjs
