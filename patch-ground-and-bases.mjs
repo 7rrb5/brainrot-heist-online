@@ -145,7 +145,7 @@ main=replaceOnce(main,
 "const x=(Math.random()-.5)*3.48,z=-27+Math.random()*2.4;",
 "scaled brainrot spawn");
 main=replaceOnce(main,
-"const beltY=centerBelt?centerBelt.position.y+.405:getGroundHeight(x,z)+.3;",
+"const beltY=centerBelt?centerBelt.position.y+.405:getGroundHeight(x,z)+.34;",
 "const beltY=.8;",
 "brainrot spawn height");
 main=replaceOnce(main,
