@@ -189,3 +189,28 @@ node /tmp/brainrot-patch-original-fbx-grounding.mjs
 BRAINROT_SURFACE_PATCH_REVISION="3ec2c9150f1125d2c92c63d10ebd14b9927e57f2"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${BRAINROT_SURFACE_PATCH_REVISION}/patch-brainrot-surface-grounding.mjs" -o /tmp/brainrot-patch-brainrot-surface-grounding.mjs
 node /tmp/brainrot-patch-brainrot-surface-grounding.mjs
+
+# Apply textured grass to the replacement plane; preserve all original house and wall meshes.
+node --input-type=module <<'GRASS_PATCH'
+import fs from 'node:fs';
+const file='src/main.js';
+let main=fs.readFileSync(file,'utf8');
+const target='  replacementGrassFloor=new THREE.Mesh(\\n';
+if(!main.includes(target)) throw new Error('Replacement grass floor block missing');
+const lines=[
+"  const grassCanvas=document.createElement('canvas');grassCanvas.width=grassCanvas.height=512;",
+"  const grassCtx=grassCanvas.getContext('2d');grassCtx.fillStyle='#438b32';grassCtx.fillRect(0,0,512,512);",
+"  let grassSeed=9137;const grassRand=()=>{grassSeed=(grassSeed*1664525+1013904223)>>>0;return grassSeed/4294967296};",
+"  for(let i=0;i<32000;i++){const x=grassRand()*512,y=grassRand()*512,g=72+Math.floor(grassRand()*88),r=30+Math.floor(grassRand()*42),b=18+Math.floor(grassRand()*28);grassCtx.fillStyle='rgba('+r+','+g+','+b+',0.42)';grassCtx.fillRect(x,y,1+grassRand()*2,1+grassRand()*3)}",
+"  for(let i=0;i<1500;i++){const x=grassRand()*512,y=grassRand()*512;grassCtx.strokeStyle=grassRand()>.5?'rgba(175,210,105,.42)':'rgba(24,60,18,.42)';grassCtx.lineWidth=1;grassCtx.beginPath();grassCtx.moveTo(x,y);grassCtx.lineTo(x+(grassRand()-.5)*5,y-2-grassRand()*7);grassCtx.stroke()}",
+"  const grassTexture=new THREE.CanvasTexture(grassCanvas);grassTexture.colorSpace=THREE.SRGBColorSpace;grassTexture.wrapS=grassTexture.wrapT=THREE.RepeatWrapping;grassTexture.repeat.set(Math.max(2,scaledSize.x/8),Math.max(2,scaledSize.z/8));grassTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());"
+].join('\n')+'\n';
+main=main.replace(target,lines+target);
+const oldMat='new THREE.MeshStandardMaterial({color:0x4f9844,roughness:.96,metalness:0})';
+if(!main.includes(oldMat)) throw new Error('Original plain grass material missing');
+main=main.replace(oldMat,'new THREE.MeshStandardMaterial({map:grassTexture,color:0xffffff,roughness:.98,metalness:0})');
+if(!main.includes('replacementGrassFloor.position.set(0,2.245,0)')) throw new Error('Grass floor height marker missing');
+main=main.replace('replacementGrassFloor.position.set(0,2.245,0)','replacementGrassFloor.position.set(0,2.30,0)');
+fs.writeFileSync(file,main);
+console.log('Textured grass surface applied above the old floor.');
+GRASS_PATCH
