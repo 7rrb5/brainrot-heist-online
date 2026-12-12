@@ -185,6 +185,7 @@ main=replaceBlock(main,'function tick(t){','\nboot().catch',[
 "}"
 ].join('\n'),'tick');
 
+const firstTool=main.indexOf('function updateHeldTool(){');const legacyTool=main.lastIndexOf('function updateHeldTool(){');if(legacyTool>firstTool){const equipMarker=main.indexOf('\nfunction equip',legacyTool);if(equipMarker<0)throw new Error('legacy tool end missing');main=main.slice(0,legacyTool)+'function legacyUpdateHeldTool(){}'+main.slice(equipMarker)}
 main=main.replace("$('mobile-jump').onpointerdown=e=>{e.preventDefault();player.userData.jumpV=player.userData.gravityUntil>performance.now()?17:9};","$('mobile-jump').onpointerdown=e=>{e.preventDefault();jumpPlayer()};");
 main=main.replace('player.userData.jumpV=player.userData.gravityUntil>performance.now()?17:9','jumpPlayer()');
 if(!main.includes('await loadDefaultModels();'))throw new Error('boot model marker missing');
