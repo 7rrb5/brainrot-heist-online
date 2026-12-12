@@ -182,3 +182,6 @@ node /tmp/brainrot-patch-final-world.mjs
 RESTORE_MAP_PATCH_REVISION="8fe2785d8b8694fcba5778f06678ba3f1624e010"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${RESTORE_MAP_PATCH_REVISION}/patch-restore-original-map-and-fullbody-collision.mjs" -o /tmp/brainrot-patch-restore-map.mjs
 node /tmp/brainrot-patch-restore-map.mjs
+# Apply the focused grounding fix: walk on the imported FBX surface only.
+curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/a5fd733ab9d1c438c171c3195ed917bc187256de/patch-original-fbx-grounding.mjs" -o /tmp/brainrot-patch-original-fbx-grounding.mjs
+node /tmp/brainrot-patch-original-fbx-grounding.mjs
