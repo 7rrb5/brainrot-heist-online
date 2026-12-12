@@ -169,10 +169,6 @@ main=replaceOnce(main,
 "b.group.position.copy(player.position).add(new THREE.Vector3(0,3.35,0));",
 "initial carried brainrot height");
 main=replaceOnce(main,
-"const distance=12,offset=new THREE.Vector3(Math.sin(yaw)*distance,8,Math.cos(yaw)*distance);",
-"const distance=12,offset=new THREE.Vector3(Math.sin(yaw)*distance,8,Math.cos(yaw)*distance);",
-"fixed rear camera");
-main=replaceOnce(main,
 "renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.25:1.7));",
 "renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));",
 "pixel ratio init");
