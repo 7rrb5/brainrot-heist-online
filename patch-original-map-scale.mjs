@@ -26,11 +26,11 @@ replaceOnce(
 );
 
 // Shrink the actual imported original map to 30% of its current normalized size.
-replaceOnce("const finalScale=normalization*.6;","const finalScale=normalization*.3;","30 percent original map scale");
+replaceOnce("const finalScale=normalization*.6;","const finalScale=normalization*.18;","30 percent original map scale");
 
 // Keep a consistent grass floor underneath the reduced map.
-replaceOnce("new THREE.PlaneGeometry(192,192)","new THREE.PlaneGeometry(96,96)","scaled grass floor");
-replaceOnce("new THREE.CylinderGeometry(87,87,1,64,1,true)","new THREE.CylinderGeometry(44,44,1,64,1,true)","scaled grass boundary");
+replaceOnce("new THREE.PlaneGeometry(192,192)","new THREE.PlaneGeometry(57.6,57.6)","scaled grass floor");
+replaceOnce("new THREE.CylinderGeometry(87,87,1,64,1,true)","new THREE.CylinderGeometry(26.1,26.1,1,64,1,true)","scaled grass boundary");
 
 // Remove the extra house shells introduced by previous patches. The imported FBX remains the
 // sole source of visible buildings; these groups retain only gameplay anchors, laser gates and pads.
@@ -39,11 +39,11 @@ const bases = [
 " const colors=[0x63c8b0,0x63a5d8,0xe6a35d,0xb58be4,0xd77d82,0x92bd63,0x64a4a6,0xd1b75e];",
 " const pedestalGe=sharedCylinderGeometry(1.15,1.35,.55,16),ringGe=sharedTorusGeometry(1.25,.07,8,24);",
 " for(let i=0;i<8;i++){",
-"  const angle=(Math.PI*2*i/8)-Math.PI/2;const rawX=Math.cos(angle)*66,rawZ=Math.sin(angle)*66;const x=rawX*.3,z=rawZ*.3;",
+"  const angle=(Math.PI*2*i/8)-Math.PI/2;const rawX=Math.cos(angle)*66,rawZ=Math.sin(angle)*66;const x=rawX*.18,z=rawZ*.18;",
 "  basePositions.push(new THREE.Vector3(x,0,z));",
-"  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-angle-Math.PI/2;g.scale.setScalar(.3);",
+"  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-angle-Math.PI/2;g.scale.setScalar(.18);",
 "  const gateMat=new THREE.MeshBasicMaterial({color:0x58ffe0,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide});",
-"  const gate=new THREE.Mesh(sharedBoxGeometry(18,5,.18),gateMat);gate.position.set(0,2.7,10);gate.scale.y=1/.3;gate.name='laser-gate';gate.userData.gateBarrier=true;g.add(gate);",
+"  const gate=new THREE.Mesh(sharedBoxGeometry(18,5,.18),gateMat);gate.position.set(0,2.7,10);gate.scale.y=1/.18;gate.name='laser-gate';gate.userData.gateBarrier=true;g.add(gate);",
 "  const name=makeTextSprite(i===save.base?'قاعدتك':'قاعدة '+(i+1),colors[i]);name.position.set(0,10,0);name.scale.set(9,2.2,1);g.add(name);",
 "  const timerSprite=makeTextSprite('OPEN',0x55f6d5);timerSprite.position.set(0,6.1,10.2);timerSprite.scale.set(5,1.3,1);g.add(timerSprite);",
 "  const collect=makePad(0xffd45d,'COLLECT');collect.position.set(-5,.7,5);g.add(collect);",
@@ -62,10 +62,10 @@ const bases = [
 replaceBlock('function buildBases(){','\nfunction seedNpcBases',bases,'remove generated house shells; keep original map houses and base gameplay');
 
 // Scale belt width/length and base anchors to match the map; retain belt height so Brainrots remain visible.
-replaceOnce("centerBelt.scale.set(.6,1,.6);","centerBelt.scale.set(.3,1,.3);","30 percent conveyor scale");
-replaceOnce("const x=(Math.random()-.5)*3.48,z=-27+Math.random()*2.4;","const x=(Math.random()-.5)*2.4,z=-13.5+Math.random()*1.2;","Brainrot spawn position on reduced belt");
-replaceOnce("if(radius>75.6){const f=75.6/radius;","if(radius>37.8){const f=37.8/radius;","30 percent world boundary");
-replaceOnce("if(b.group.position.z>20.4){scene.remove(b.group);b.source='gone'}","if(b.group.position.z>10.2){scene.remove(b.group);b.source='gone'}","reduced belt endpoint");
+replaceOnce("centerBelt.scale.set(.6,1,.6);","centerBelt.scale.set(.18,1,.18);","30 percent conveyor scale");
+replaceOnce("const x=(Math.random()-.5)*3.48,z=-27+Math.random()*2.4;","const x=(Math.random()-.5)*1.044,z=-8.1+Math.random()*.72;","Brainrot spawn position on reduced belt");
+replaceOnce("if(radius>75.6){const f=75.6/radius;","if(radius>22.68){const f=22.68/radius;","30 percent world boundary");
+replaceOnce("if(b.group.position.z>20.4){scene.remove(b.group);b.source='gone'}","if(b.group.position.z>6.12){scene.remove(b.group);b.source='gone'}","reduced belt endpoint");
 
 // Preserve the imported FBX material colors and textures; avoid global recoloring.
 replaceOnce(
