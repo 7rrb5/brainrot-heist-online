@@ -179,6 +179,6 @@ node /tmp/brainrot-patch-player-floor.mjs
 FINAL_WORLD_PATCH_REVISION="994ceda05895c5f50ccd973e854f86be4ff1bf31"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${FINAL_WORLD_PATCH_REVISION}/patch-transparent-labels-remove-bases-ground-y2.mjs" -o /tmp/brainrot-patch-final-world.mjs
 node /tmp/brainrot-patch-final-world.mjs
-RESTORE_MAP_PATCH_REVISION="f3a6285fdffcfe08b2636a91eff19a947ccb31d9"
+RESTORE_MAP_PATCH_REVISION="8fe2785d8b8694fcba5778f06678ba3f1624e010"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${RESTORE_MAP_PATCH_REVISION}/patch-restore-original-map-and-fullbody-collision.mjs" -o /tmp/brainrot-patch-restore-map.mjs
 node /tmp/brainrot-patch-restore-map.mjs
