@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 const path = 'src/main.js';
 let source = fs.readFileSync(path, 'utf8');
-const match = source.match(/^function updateBrainrots\\(now[^\\n]*\\{/m);
-const a = match ? match.index : -1;
-const b = source.indexOf('\\nfunction eventStart(', a + (match?.[0].length || 0));
+const start = 'function updateBrainrots(';
+const a = source.indexOf(start);
+const b = source.indexOf('\nfunction eventStart(', a + start.length);
 if (a < 0 || b < 0) throw new Error('Could not locate updateBrainrots boundaries');
 if (source.includes('function updateBrainrotsBeforeSurfaceGrounding(')) throw new Error('Brainrot surface grounding already applied');
-const original = source.slice(a, b).replace('function updateBrainrots(', 'function updateBrainrotsBeforeSurfaceGrounding(');
+const original = source.slice(a, b).replace(start, 'function updateBrainrotsBeforeSurfaceGrounding(');
 const wrapper = `
 function updateBrainrots(now,dt=1/60){
   updateBrainrotsBeforeSurfaceGrounding(now,dt);
