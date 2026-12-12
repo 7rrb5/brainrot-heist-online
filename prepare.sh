@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$PWD"
+ARCHIVE_URL="https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/main/brainrot-heist-online-deploy.tar.gz"
+ARCHIVE="/tmp/brainrot-heist-online-deploy.tar.gz"
+curl -fsSL --retry 3 --retry-delay 2 "$ARCHIVE_URL" -o "$ARCHIVE"
+rm -rf "$ROOT/brainrot-heist"
+mkdir -p "$ROOT/brainrot-heist"
+tar -xzf "$ARCHIVE" -C "$ROOT/brainrot-heist"
+cd "$ROOT/brainrot-heist"
+
+node --input-type=module <<'NODE'
+import fs from 'node:fs';
+const read = (file) => fs.readFileSync(file, 'utf8');
+const write = (file, value) => fs.writeFileSync(file, value);
+function replaceBlock(source, start, end, replacement, label) {
+  const a = source.indexOf(start);
+  const b = source.indexOf(end, a + start.length);
+  if (a < 0 || b < 0) throw new Error('Missing source section: ' + label);
+  return source.slice(0, a) + replacement + '\n' + source.slice(b);
+}
+const pkg = JSON.parse(read('package.json'));
+pkg.dependencies = { ...(pkg.dependencies || {}), three: '0.170.0' };
+write('package.json', JSON.stringify(pkg, null, 2) + '\n');
+let main = read('src/main.js');
+const imports = [
+  ["import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';", "import * as THREE from 'three';"],
+  ["import { FBXLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FBXLoader.js';", "import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';"],
+  ["import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';", "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';"]
+];
+for (const [before, after] of imports) {
+  if (!main.includes(before)) throw new Error('Missing Three.js import: ' + before);
+  main = main.replace(before, after);
+}
+const progressHelpers = [
+"function progress(p,text){$('load-progress').style.width=Math.max(0,Math.min(100,p))+'%';if(text)$('loading-text').textContent=text}",
+"const LOAD_ASSET_BYTES = Object.freeze({map:513340,catalog:8608,defaultModel:9997060});",
+"const loadMonitor = {startedAt:0,completedBytes:0,activeBytes:0,totalBytes:Object.values(LOAD_ASSET_BYTES).reduce((a,b)=>a+b,0),samples:[],lastByteAt:0,lastBytes:0,timer:null,finished:false};",
+"function formatLoadTime(ms){const n=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),s=n%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}",
+"function formatLoadBytes(bytes){if(bytes>=1048576)return (bytes/1048576).toFixed(2)+' MB';if(bytes>=1024)return (bytes/1024).toFixed(1)+' KB';return Math.max(0,Math.round(bytes))+' B'}",
+"function currentLoadBytes(){return Math.min(loadMonitor.totalBytes,loadMonitor.completedBytes+loadMonitor.activeBytes)}",
+"function recordLoadSample(){const now=performance.now(),bytes=currentLoadBytes(),last=loadMonitor.samples[loadMonitor.samples.length-1];if(!last||bytes>last.bytes){loadMonitor.lastByteAt=now;loadMonitor.lastBytes=bytes}loadMonitor.samples.push({time:now,bytes});while(loadMonitor.samples.length>2&&now-loadMonitor.samples[0].time>12000)loadMonitor.samples.shift()}",
+"function updateLoadingStats(){",
+" if(!loadMonitor.startedAt||loadMonitor.finished)return;",
+" const now=performance.now(),elapsed=now-loadMonitor.startedAt,loaded=currentLoadBytes(),total=Math.max(1,loadMonitor.totalBytes),remaining=Math.max(0,total-loaded);",
+" const samples=loadMonitor.samples,first=samples[0],last=samples[samples.length-1],span=first&&last?(last.time-first.time)/1000:0;",
+" let speed=span>=1?Math.max(0,(last.bytes-first.bytes)/span):0;if(speed<32&&elapsed>=2500&&loaded>0)speed=loaded/(elapsed/1000);",
+" if($('load-elapsed'))$('load-elapsed').textContent=formatLoadTime(elapsed);",
+" if($('load-speed'))$('load-speed').textContent=speed>0?formatLoadBytes(speed)+' / ث':'جارٍ القياس…';",
+" const stalled=loadMonitor.lastByteAt>0&&now-loadMonitor.lastByteAt>15000&&remaining>0;",
+" if($('load-remaining'))$('load-remaining').textContent=remaining===0?'جارٍ التجهيز…':stalled?'التحميل بطيء':speed>0?formatLoadTime(remaining/speed*1000):'جارٍ حسابه…';",
+" if($('load-detail'))$('load-detail').textContent=stalled?'لم يصل تقدم جديد منذ 15 ثانية. سيُستخدم البديل تلقائيًا إذا انتهت مهلة التحميل.':formatLoadBytes(loaded)+' من '+formatLoadBytes(total)+' تم تنزيلها';",
+" $('load-progress').style.width=Math.max(4,Math.min(94,4+(loaded/total)*90))+'%';",
+"}",
+"function startLoadingStats(){loadMonitor.startedAt=performance.now();loadMonitor.completedBytes=0;loadMonitor.activeBytes=0;loadMonitor.totalBytes=Object.values(LOAD_ASSET_BYTES).reduce((a,b)=>a+b,0);loadMonitor.samples=[];loadMonitor.lastByteAt=loadMonitor.startedAt;loadMonitor.lastBytes=0;loadMonitor.finished=false;recordLoadSample();clearInterval(loadMonitor.timer);loadMonitor.timer=setInterval(updateLoadingStats,250);updateLoadingStats()}",
+"function finishLoadingStats(){loadMonitor.finished=true;clearInterval(loadMonitor.timer);const elapsed=performance.now()-loadMonitor.startedAt;if($('load-elapsed'))$('load-elapsed').textContent=formatLoadTime(elapsed);if($('load-remaining'))$('load-remaining').textContent='00:00:00';if($('load-detail'))$('load-detail').textContent='اكتمل تجهيز ملفات العالم بنجاح';if($('load-progress'))$('load-progress').style.width='100%'}",
+"function trackLoadAsset(expectedBytes){let active=true,lastRatio=0;return {onProgress(event){if(!active)return;const loaded=Math.max(0,Number(event?.loaded)||0),reportedTotal=Math.max(0,Number(event?.total)||0),ratio=Math.max(lastRatio,Math.min(1,loaded/(reportedTotal||expectedBytes)));lastRatio=ratio;loadMonitor.activeBytes=ratio*expectedBytes;recordLoadSample();updateLoadingStats()},complete(){if(!active)return;active=false;loadMonitor.completedBytes+=expectedBytes;loadMonitor.activeBytes=0;recordLoadSample();updateLoadingStats()},skip(){if(!active)return;active=false;loadMonitor.totalBytes=Math.max(loadMonitor.completedBytes,loadMonitor.totalBytes-expectedBytes);loadMonitor.activeBytes=0;recordLoadSample();updateLoadingStats()}}}",
+"function disposeLateAsset(asset){const root=asset?.scene||asset;root?.traverse?.(object=>{object.geometry?.dispose?.();const mats=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);mats.forEach(material=>{for(const value of Object.values(material)){if(value?.isTexture)value.dispose?.()}material.dispose?.()})})}",
+"function loadWithTimeout(loader,url,onProgress,timeoutMs,label){return new Promise((resolve,reject)=>{let settled=false;const timeout=setTimeout(()=>{settled=true;reject(new Error('انتهت مهلة تحميل '+label))},timeoutMs);loader.load(url,asset=>{if(settled){disposeLateAsset(asset);return}settled=true;clearTimeout(timeout);resolve(asset)},event=>{if(!settled)onProgress(event)},error=>{if(settled)return;settled=true;clearTimeout(timeout);reject(error instanceof Error?error:new Error('تعذر تحميل '+label))})})}"
+].join('\n');
+main = replaceBlock(main, "function progress(p,text){", "\nfunction mat(", progressHelpers, "loading progress helpers");
+const bootBlock = [
+"async function boot(){",
+"  startLoadingStats();",
+"  initRenderer(); progress(4,'تهيئة محرك Three.js…');",
+"  buildLighting(); buildGround(); buildBases(); buildConveyor(); buildPlayer();",
+"  progress(5,'تحميل خريطة Steal a Brainrot الأصلية…');",
+"  await loadMap();",
+"  progress(9,'تحميل كتالوج الشخصيات…');",
+"  await loadCatalog();",
+"  progress(10,'تحميل نماذج الشخصيات ثلاثية الأبعاد…');",
+"  await loadDefaultModels();",
+"  progress(96,'تجهيز أنظمة اللعبة…');",
+"  setupUI(); seedNpcBases(); restoreOwnedBase(); spawnBrainrot(true); spawnBrainrot(true); spawnBrainrot(true);",
+"  setupInputs(); setupNetworkHooks(); updateHUD(); renderHotbar();",
+"  progress(100,'اكتمل التحميل'); finishLoadingStats();",
+"  setTimeout(()=>$('loading').classList.add('hidden'),450);",
+"  renderer.setAnimationLoop(tick);",
+"}"
+].join('\n');
+main = replaceBlock(main, "async function boot(){", "\nfunction initRenderer()", bootBlock, "boot");
+const mapBlock = [
+"async function loadMap(){",
+" const tracked=trackLoadAsset(LOAD_ASSET_BYTES.map);",
+" try{",
+"  const loader=new FBXLoader();loader.setResourcePath('/assets/map/textures/');",
+"  const fbx=await loadWithTimeout(loader,'/assets/map/source/Steal a Brainrot Map.fbx',tracked.onProgress,45000,'الخريطة ثلاثية الأبعاد');tracked.complete();",
+"  fbx.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.map){m.map.colorSpace=THREE.SRGBColorSpace;m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())}m.side=THREE.DoubleSide})}}});",
+"  const box=new THREE.Box3().setFromObject(fbx);const size=box.getSize(new THREE.Vector3());const max=Math.max(size.x,size.y,size.z);const scale=max>260?260/max:max<80?150/max:1;",
+"  fbx.scale.setScalar(scale);fbx.updateMatrixWorld(true);const scaledBox=new THREE.Box3().setFromObject(fbx);const center=scaledBox.getCenter(new THREE.Vector3());fbx.position.x-=center.x;fbx.position.z-=center.z;fbx.position.y-=scaledBox.min.y;",
+"  fbx.traverse(o=>{if(o.isMesh)o.frustumCulled=true});scene.add(fbx);worldMap=fbx;toast('تم تحميل خريطة اللعبة الأصلية');",
+" }catch(err){tracked.skip();console.error('Map load failed',err);toast('تعذر تحميل FBX — تم تشغيل أرضية بديلة');buildFallbackMap()}",
+"}"
+].join('\n');
+main = replaceBlock(main, "async function loadMap(){", "\nfunction buildFallbackMap()", mapBlock, "loadMap");
+const catalogBlock = [
+"async function loadCatalog(){",
+" const tracked=trackLoadAsset(LOAD_ASSET_BYTES.catalog);",
+" try{const response=await fetch('/assets/models/catalog.json',{cache:'force-cache'});if(!response.ok)throw new Error('Catalog request failed: '+response.status);const data=await response.json();catalog=Array.isArray(data)?data:(data.characters||[]);tracked.complete()}",
+" catch(error){console.warn('Catalog unavailable; using built-in list',error);catalog=CHARACTER_POOL.map(x=>x[0]);tracked.skip()}",
+"}"
+].join('\n');
+main = replaceBlock(main, "async function loadCatalog(){", "\nasync function loadDefaultModels()", catalogBlock, "loadCatalog");
+const modelBlock = [
+"async function loadDefaultModels(){",
+" const tracked=trackLoadAsset(LOAD_ASSET_BYTES.defaultModel);",
+" try{",
+"  const gltf=await loadWithTimeout(new GLTFLoader(),'/assets/models/Default.glb',tracked.onProgress,90000,'النموذج ثلاثي الأبعاد');tracked.complete();modelRoot=gltf.scene;",
+"  modelRoot.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;o.frustumCulled=true}});",
+"  modelRoot.updateMatrixWorld(true);modelRoot.traverse(o=>{if(o.name&&o.isObject3D&&o!==modelRoot)modelNodes.set(o.name,o)});",
+" }catch(e){tracked.skip();console.error('GLB load failed',e);toast('تعذر تحميل نموذج GLB — سيتم استخدام مجسمات مؤقتة')}",
+"}"
+].join('\n');
+main = replaceBlock(main, "async function loadDefaultModels(){", "\nfunction buildBases()", modelBlock, "loadDefaultModels");
+const oldCatch = "boot().catch(err=>{console.error(err);$('loading-text').textContent='تعذر تشغيل اللعبة: '+err.message;progress(100)});";
+const newCatch = "boot().catch(err=>{console.error(err);clearInterval(loadMonitor.timer);$('loading-text').textContent='تعذر تشغيل اللعبة: '+err.message;if($('load-detail'))$('load-detail').textContent='أعد تحميل الصفحة. إذا استمرت المشكلة، تحقق من اتصال الإنترنت.';if($('load-remaining'))$('load-remaining').textContent='—'});";
+if (!main.includes(oldCatch)) throw new Error('Boot error handler not found');
+main = main.replace(oldCatch, newCatch);
+write('src/main.js', main);
+let html = read('index.html');
+const oldLoading = '<div id="loading" class="overlay"><div class="loader-mark">🧠</div><h1>STEAL A BRAINROT</h1><p id="loading-text">تحميل العالم ثلاثي الأبعاد…</p><div class="load-track"><i id="load-progress"></i></div></div>';
+const newLoading = '<div id="loading" class="overlay"><div class="loader-mark">🧠</div><h1>STEAL A BRAINROT</h1><p id="loading-text">تحميل العالم ثلاثي الأبعاد…</p><div class="load-track"><i id="load-progress"></i></div><div class="load-stats" aria-live="polite"><div class="load-stat"><span>الوقت المنقضي</span><b id="load-elapsed" dir="ltr">00:00:00</b></div><div class="load-stat"><span>المتبقي تقريبًا</span><b id="load-remaining" dir="ltr">جارٍ حسابه…</b></div><div class="load-stat"><span>سرعة التنزيل</span><b id="load-speed">جارٍ القياس…</b></div></div><p id="load-detail" class="load-detail">جارٍ قياس سرعة اتصالك…</p></div>';
+if (!html.includes(oldLoading)) throw new Error('Loading screen HTML not found');
+html = html.replace(oldLoading, newLoading);
+write('index.html', html);
+const css = [
+".load-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(360px,84vw);margin-top:16px}",
+".load-stat{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 5px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.045)}",
+".load-stat span{font-size:11px;color:var(--muted)}",
+".load-stat b{font:600 12px/1.5 system-ui,sans-serif;color:#f6f1df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+".load-detail{max-width:84vw;margin:10px 0 0;font-size:11px!important;color:var(--muted)!important}",
+"@media(max-width:380px){.load-stats{gap:5px}.load-stat{padding:7px 3px}.load-stat b{font-size:10px}.load-stat span{font-size:10px}}"
+].join('\n');
+write('src/style.css', read('src/style.css') + '\n' + css);
+NODE
+npm install --no-audit --no-fund
