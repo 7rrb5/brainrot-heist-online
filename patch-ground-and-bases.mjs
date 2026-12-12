@@ -185,6 +185,6 @@ main=replaceOnce(main,'if(b.group.position.z>33){scene.remove(b.group);b.source=
 main=replaceOnce(main,'mesh(box(.62,.25,.78,.07),shoe,0,-.93,.105,pivot);','mesh(box(.62,.25,.78,.07),shoe,0,-.78,.105,pivot);','player shoe height');
 main=replaceOnce(main,'brainrot.group.position.y+=.4;brainrot.restY=brainrot.group.position.y;','brainrot.group.position.y+=.08;brainrot.restY=brainrot.group.position.y;','scaled pedestal brainrot height');
 main=replaceOnce(main,'save.owned.push({name:b.name,rarity:b.rarity,income:b.income});persist();updateIncome();return true}','save.owned.push({name:b.name,rarity:b.rarity,income:b.income});persist();updateIncome();updateHUD();return true}','refresh cash HUD after purchase');
-main=replaceOnce(main,'save.cash+=save.bank;toast(\'جمعت $\'+fmt(save.bank));save.bank=0;persist()}','save.cash+=save.bank;toast(\'جمعت $\'+fmt(save.bank));save.bank=0;persist();updateHUD()}','refresh cash HUD after collection');
+main=replaceOnce(main,'save.bank=0;persist()}','save.bank=0;persist();updateHUD()}','refresh cash HUD after collection');
 fs.writeFileSync(path,main);
 console.log('Applied level grass floor, 60% map and original bases, ownership-aware laser gates, fixed y=0 player/y=.8 Brainrots, shared collision geometry and mobile performance options.');
