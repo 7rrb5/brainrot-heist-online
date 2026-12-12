@@ -43,7 +43,7 @@ const mapBlock=[
 "   const mats=Array.isArray(o.material)?o.material:[o.material];",
 "   const colored=mats.filter(m=>m?.color);const luminance=colored.reduce((sum,m)=>sum+(m.color.r*.2126+m.color.g*.7152+m.color.b*.0722),0)/Math.max(1,colored.length);",
 "   const looksLikeFloor=/floor|ground|baseplate|black/i.test(o.name||'')||(colored.length>0&&luminance<.20);",
-"   if(flat&&broad&&atBottom&&looksLikeFloor){o.visible=false;o.userData.replacedByGrassFloor=true;return}",
+"   if(flat&&broad&&atBottom){o.visible=false;o.userData.replacedByGrassFloor=true;return}",
 "   o.castShadow=false;o.receiveShadow=true;o.frustumCulled=true;",
 "  });",
 "  fbx.position.x-=scaledBounds.getCenter(new THREE.Vector3()).x;",
