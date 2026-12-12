@@ -178,10 +178,6 @@ main=replaceOnce(main,
 "pixel ratio resize");
 main=replaceOnce(main,"sun.shadow.mapSize.set(2048,2048);","sun.shadow.mapSize.set(1024,1024);","shadow resolution");
 main=replaceOnce(main,
-"function jumpPlayer(){if(!player||!player.userData.isGrounded)return;player.userData.jumpV=player.userData.gravityUntil>performance.now()?12.5:9.2;player.userData.isGrounded=false}",
-"function jumpPlayer(){if(!player||!player.isGrounded||!player.userData.isGrounded)return;player.userData.jumpV=player.userData.gravityUntil>performance.now()?12.5:9.2;player.userData.isGrounded=false;player.isGrounded=false}",
-"grounded jump gate");
-main=replaceOnce(main,
 "player.position.set(0,0,7);scene.add(player);updateHeldTool();",
 "player.position.set(0,0,7);player.isGrounded=true;scene.add(player);updateHeldTool();",
 "player initial grounded state");
