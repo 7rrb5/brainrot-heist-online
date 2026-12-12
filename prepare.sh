@@ -161,6 +161,6 @@ write('src/style.css', read('src/style.css') + '\n' + css);
 NODE
 npm install --no-audit --no-fund
 # Apply the verified gameplay/world patch against a pinned source revision.
-PATCH_REVISION="7f7ee65c03489f9495e4bdd3dfd77a5cb8a7df15"
+PATCH_REVISION="45277bb31f946e3513236e355f96273b42d4b574"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${PATCH_REVISION}/patch-game.mjs" -o /tmp/brainrot-patch-game.mjs
 node /tmp/brainrot-patch-game.mjs
