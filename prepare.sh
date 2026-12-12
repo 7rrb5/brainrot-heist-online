@@ -134,7 +134,7 @@ const worldSetupBlock = [
 " playerShadow=new THREE.Mesh(new THREE.CircleGeometry(.78,24),new THREE.MeshBasicMaterial({color:0x07100e,transparent:true,opacity:.28,depthWrite:false}));playerShadow.rotation.x=-Math.PI/2;playerShadow.position.y=.025;player.add(playerShadow);",
 " player.position.set(0,0,7);scene.add(player);",
 "}"
-].join('\\n');
+].join('\n');
 const basesMarker = '\nfunction buildBases()';
 if (!main.includes(basesMarker)) throw new Error('Missing buildBases insertion point');
 main = main.replace(basesMarker, '\n' + worldSetupBlock + basesMarker);
