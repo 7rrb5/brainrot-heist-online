@@ -28,10 +28,12 @@ block('function getGroundHeight(x=0,z=0){','\nfunction refreshWorldElevations()'
 [
 'function getGroundHeight(x=0,z=0){',
 ' if(!worldMap||!worldMapBounds||!raycaster)return player?.userData?.lastSafeGroundY??2;',
-' raycaster.set(new THREE.Vector3(x,worldMapBounds.max.y+80,z),new THREE.Vector3(0,-1,0));',\n' raycaster.far=Math.max(120,worldMapBounds.max.y-worldMapBounds.min.y+100);',
+' raycaster.set(new THREE.Vector3(x,worldMapBounds.max.y+80,z),new THREE.Vector3(0,-1,0));',
+' raycaster.far=Math.max(120,worldMapBounds.max.y-worldMapBounds.min.y+100);',
 ' const hits=raycaster.intersectObject(worldMap,true);let groundY=Infinity;',
 ' for(const hit of hits){if(!hit.face)continue;const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);if(normal.y>.68&&hit.point.y>=worldMapBounds.min.y-.2&&hit.point.y<groundY)groundY=hit.point.y;}',
-' if(Number.isFinite(groundY)){const safe=groundY+.035;if(player)player.userData.lastSafeGroundY=safe;return safe;}',\n' return player?.userData?.lastSafeGroundY??2;',
+' if(Number.isFinite(groundY)){const safe=groundY+.035;if(player)player.userData.lastSafeGroundY=safe;return safe;}',
+' return player?.userData?.lastSafeGroundY??2;',
 '}'
 ].join('\n'),'raycast original FBX floor');
 
