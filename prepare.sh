@@ -164,6 +164,6 @@ npm install --no-audit --no-fund
 PATCH_REVISION="45277bb31f946e3513236e355f96273b42d4b574"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${PATCH_REVISION}/patch-game.mjs" -o /tmp/brainrot-patch-game.mjs
 node /tmp/brainrot-patch-game.mjs
-ROBLOX_PATCH_REVISION="5a2605ba97b997e97b64bcb475c91761e105cbdc"
+ROBLOX_PATCH_REVISION="5dd19871b12a789cc98ff5cd312584bf5d6cfd1f"
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/7rrb5/brainrot-heist-online/${ROBLOX_PATCH_REVISION}/patch-roblox.mjs" -o /tmp/brainrot-patch-roblox.mjs
 node /tmp/brainrot-patch-roblox.mjs
