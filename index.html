@@ -175,7 +175,7 @@ function makeHumanoid(color=0x2389ef){
  const leftArm=limb(.95,2,.95,skinMat),rightArm=limb(.95,2,.95,skinMat);leftArm.position.set(-1.48,3.95,0);rightArm.position.set(1.48,3.95,0);g.add(leftArm,rightArm);
  const leftLeg=limb(.95,2,.95,pantsMat),rightLeg=limb(.95,2,.95,pantsMat);leftLeg.position.set(-.52,2,0);rightLeg.position.set(.52,2,0);g.add(leftLeg,rightLeg);
  const shoeL=round(1,.35,1.15,shoeMat),shoeR=round(1,.35,1.15,shoeMat);shoeL.position.set(-.52,.18,.12);shoeR.position.set(.52,.18,.12);g.add(shoeL,shoeR);
- g.userData.rig={leftArm,rightArm,leftLeg,rightLeg,head,torso,phase:Math.random()*6,shoeL,shoeR};return g;
+ g.userData.rig={leftArm,rightArm,leftLeg,rightLeg,head,faceDecal,torso,phase:Math.random()*6,shoeL,shoeR};return g;
 }
 function makeBrainrot(def){const g=new THREE.Group();const c=rarityColors[def.rarity];const body=mat(def.kind==='noob'?0xffd84d:def.kind==='frog'?0x58cd65:def.kind==='coffee'?0x9c5b35:def.kind==='log'?0x95613a:def.kind==='shark'?0x338fe7:def.kind==='secret'?0x9c63ff:def.kind==='fridge'?0xe8eff4:def.kind==='bomber'?0x678b55:def.kind==='ballerina'?0xff9fcb:def.kind==='banana'?0xffd84d:def.kind==='tree'?0x755037:def.kind==='cactus'?0x3daa65:0xe3bd49);
  const accent=mat(c,.4,{emissive:c,emissiveIntensity:['Mythic','Brainrot God','Secret'].includes(def.rarity)?.48:.12});
@@ -363,7 +363,7 @@ function moveBot(bot,dt){if(bot.stunned>0){bot.stunned-=dt;return;}if(bot.freeze
 }
 
 // ---------- Main simulation ----------
-let clock=0,last=performance.now(),lastUi=0;const cameraTarget=new THREE.Vector3();let activePrompt='';
+let clock=0,last=performance.now(),lastUi=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let activePrompt='';
 function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let forward=mobileMove.y,side=mobileMove.x;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;const dir=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,Math.sin(player.yaw));const move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.lengthSq()>0)move.normalize();
  let speed=player.speed*(player.carrying?.65:1);if(player.invisible)speed*=2;if(player.selected===9&&player.gears.has(9))speed*=1.5;
  player.vel.x=move.x*speed;player.vel.z=move.z*speed;const next=player.pos.clone().addScaledVector(move,speed*dt);next.x=THREE.MathUtils.clamp(next.x,-116,116);next.z=THREE.MathUtils.clamp(next.z,-116,116);
@@ -394,7 +394,7 @@ function updateWorld(dt){energyRing.rotation.z+=dt*1.25;vendor.position.y=1.2+Ma
  for(let i=traps.length-1;i>=0;i--){const t=traps[i];if(t.until<clock){scene.remove(t.group);traps.splice(i,1);continue;}for(const bot of bots){if(dist2(bot.pos,t.group.position)<1.6){bot.freeze=7;t.until=clock;toast('Trap triggered! Rival frozen.');sound('slap');}}}
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.life-=dt;f.s.position.y+=dt*1.5;f.s.material.opacity=Math.max(0,f.life);if(f.life<=0){scene.remove(f.s);floaters.splice(i,1);}}
 }
-function updateCamera(dt){const forward=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));cameraTarget.set(player.pos.x,player.pos.y+3.4,player.pos.z);const horizontal=Math.cos(player.pitch),vertical=Math.sin(player.pitch);const desired=cameraTarget.clone().add(new THREE.Vector3(-forward.x*camDistance*horizontal,camDistance*vertical,-forward.z*camDistance*horizontal));desired.y=Math.max(.7,desired.y);camera.position.lerp(desired,1-Math.pow(.0008,dt));camera.lookAt(cameraTarget);}
+function updateCamera(dt){const forward=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));cameraTarget.set(player.pos.x,player.pos.y+3.4,player.pos.z);const horizontal=Math.cos(player.pitch),vertical=Math.sin(player.pitch);const offset=new THREE.Vector3(-forward.x*camDistance*horizontal,camDistance*vertical,-forward.z*camDistance*horizontal);cameraRay.set(cameraTarget,offset.clone().normalize());cameraRay.far=offset.length();const hits=cameraRay.intersectObjects(scene.children,true).filter(h=>h.object!==ground&&!player.group.getObjectById(h.object.id)&&!skyDome);if(hits.length)offset.setLength(Math.max(1.1,hits[0].distance-.4));const desired=cameraTarget.clone().add(offset);desired.y=Math.max(.7,desired.y);camera.position.lerp(desired,1-Math.pow(.0008,dt));camera.lookAt(cameraTarget);const rig=player.group.userData.rig;if(rig){const alpha=camDistance<2?0.12:1;rig.head.material.transparent=alpha<1;rig.head.material.opacity=alpha;rig.faceDecal.material.transparent=true;rig.faceDecal.material.opacity=alpha;}}
 function updateUI(){ $('cash').textContent=fmt(player.cash);$('income').textContent=fmt(globalIncome)+'/s';$('rebirths').textContent=playerBase.rebirth;$('rebirthNeed').textContent='NEXT REBIRTH · '+fmt(rebirthCost());$('rebirthFill').style.width=Math.min(100,player.cash/rebirthCost()*100)+'%';
  const rows=bases.map(b=>({b,total:b.slots.reduce((n,s)=>n+(s.data?s.data.rate:0),0)})).sort((a,b)=>b.total-a.total);$('boardRows').innerHTML=rows.map(({b,total})=>`<div class="boardRow"><span class="left"><i class="dot" style="background:#${teamColors[b.id].toString(16).padStart(6,'0')}"></i>${b.name}</span><b>${fmt(total)}/s</b></div>`).join('');}
 
