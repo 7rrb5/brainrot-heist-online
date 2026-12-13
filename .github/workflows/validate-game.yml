@@ -1,0 +1,36 @@
+name: Validate browser game
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/validate-game.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Extract module script
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const html = fs.readFileSync("index.html", "utf8");
+          const match = html.match(/<script\s+type=["']module["'][^>]*>([\s\S]*?)<\/script>/i);
+          if (!match) throw new Error("Module script was not found in index.html");
+          fs.writeFileSync("/tmp/brainrot-game.mjs", match[1]);
+          NODE
+      - name: Check JavaScript syntax
+        run: node --check /tmp/brainrot-game.mjs
