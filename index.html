@@ -532,7 +532,7 @@ function loadGameState(){
   if(Array.isArray(saved.gears))player.gears=new Set(saved.gears.filter(id=>Number.isInteger(id)&&id>=1&&id<=9));
   if(saved.level2||playerBase.rebirth>0)addSecondFloor(playerBase);
   if(Array.isArray(saved.slots))saved.slots.forEach((entry,index)=>{if(!entry||index>=playerBase.slots.length)return;const def=brainrots.find(item=>item.name===entry.name);if(def&&addToSlot(playerBase,def,index))playerBase.slots[index].bank=Math.max(0,Number(entry.bank)||0);});
-  if(saved.camera){player.yaw=Number(saved.camera.yaw)||player.yaw;player.pitch=THREE.MathUtils.clamp(Number(saved.camera.pitch)||player.pitch,-.26,1.3);camDistance=THREE.MathUtils.clamp(Number(saved.camera.distance)||camDistance,1.5,24);}
+  if(saved.camera){player.yaw=Number(saved.camera.yaw)||player.yaw;player.pitch=THREE.MathUtils.clamp(Number(saved.camera.pitch)||player.pitch,-.26,1.3);camDistance=THREE.MathUtils.clamp(Number(saved.camera.distance)||camDistance,1.6,26);zoomTarget=camDistance;}
   renderHotbar();toast('Your saved progress was restored.');
  }catch(err){console.warn('Could not load local game progress:',err);}
 }
@@ -547,9 +547,9 @@ renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());let or
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(e.button===2){orbiting=true;lastPointer={x:e.clientX,y:e.clientY};}else if(e.button===0)useGear();}else if(e.clientX>innerWidth*.42){orbiting=true;lastPointer={x:e.clientX,y:e.clientY};}});
 window.addEventListener('pointerup',()=>{mouseDown=false;orbiting=false;});
 window.addEventListener('pointercancel',()=>{mouseDown=false;orbiting=false;});
-renderer.domElement.addEventListener('pointermove',e=>{if(orbiting){const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;player.yaw-=dx*.004;player.pitch=THREE.MathUtils.clamp(player.pitch+dy*.003,-.26,1.3);lastPointer={x:e.clientX,y:e.clientY};}});
+renderer.domElement.addEventListener('pointermove',e=>{if(orbiting){const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;player.yaw-=dx*.004*cameraSensitivity;player.pitch=THREE.MathUtils.clamp(player.pitch+dy*.003*cameraSensitivity,-.21,1.25);lastPointer={x:e.clientX,y:e.clientY};}});
 // Wheel zoom
-window.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.clamp(camDistance+Math.sign(e.deltaY),1.5,24);},{passive:true});
+window.addEventListener('wheel',e=>{zoomTarget=THREE.MathUtils.clamp(zoomTarget+Math.sign(e.deltaY)*1.1,1.6,26);},{passive:true});
 function dist2(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
 function tryInteract(){if($('modalWrap').style.display==='grid')return;const p=player.pos;
  if(dist2(p,shopGroup.position)<9){shopUI();return;}
@@ -595,34 +595,59 @@ function moveBot(bot,dt){if(bot.stunned>0){bot.stunned-=dt;return;}if(bot.freeze
 
 // ---------- Main simulation ----------
 const gameClock=new THREE.Clock();let clock=0,lastUi=0,lastSave=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let cameraReady=false;let activePrompt='';
-function playerMovement(dt){if(!gameStarted||$('modalWrap').style.display==='grid')return;let forward=mobileMove.y,side=mobileMove.x;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;const dir=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,Math.sin(player.yaw));const move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.lengthSq()>1)move.normalize();
- let speed=player.speed*(player.carrying?.65:1);if(player.invisible)speed*=2;if(player.selected===9&&player.gears.has(9))speed*=1.5;
- const accel=player.onGround?15:6;player.moveVelocity.x=THREE.MathUtils.damp(player.moveVelocity.x,move.x*speed,accel,dt);player.moveVelocity.z=THREE.MathUtils.damp(player.moveVelocity.z,move.z*speed,accel,dt);
+let coyoteTimer=0,jumpBuffer=0;
+function playerMovement(dt){
+ if(!gameStarted||$('modalWrap').style.display==='grid')return;
+ let forward=mobileMove.y,side=mobileMove.x;
+ if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;
+ if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;
+ const inputLength=Math.hypot(forward,side);if(inputLength>1){forward/=inputLength;side/=inputLength;}
+ const dir=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));
+ const right=new THREE.Vector3(Math.cos(player.yaw),0,Math.sin(player.yaw));
+ const move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));
+ const sprint=!!(keys.ShiftLeft||keys.ShiftRight||inputLength>.82);
+ let speed=player.speed*(sprint?1.42:1)*(player.carrying?.65:1);
+ if(player.invisible)speed*=2;if(player.selected===9&&player.gears.has(9))speed*=1.5;
+ const accel=player.onGround?(inputLength>.04?22:25):7;
+ player.moveVelocity.x=THREE.MathUtils.damp(player.moveVelocity.x,move.x*speed,accel,dt);
+ player.moveVelocity.z=THREE.MathUtils.damp(player.moveVelocity.z,move.z*speed,accel,dt);
  player.vel.x=player.moveVelocity.x;player.vel.z=player.moveVelocity.z;
- const next=player.pos.clone().addScaledVector(player.moveVelocity,dt);next.x=THREE.MathUtils.clamp(next.x,-116,116);next.z=THREE.MathUtils.clamp(next.z,-116,116);
- // House collision: solid rear/side walls, with a single owner-facing doorway.
+ const next=player.pos.clone().addScaledVector(player.moveVelocity,dt);
+ next.x=THREE.MathUtils.clamp(next.x,-106,106);next.z=THREE.MathUtils.clamp(next.z,-106,106);
+ // Solid house perimeter with one correctly aligned owner-facing entrance per base.
  for(const b of bases){
-  const minX=b.x+(b.x<0?-13.1:-13.6),maxX=b.x+(b.x<0?13.6:13.1),minZ=b.z-13.8,maxZ=b.z+13.8;
+  const minX=b.x-14.5,maxX=b.x+14.5,minZ=b.z-16.5,maxZ=b.z+16.5;
   const wasInside=player.pos.x>minX&&player.pos.x<maxX&&player.pos.z>minZ&&player.pos.z<maxZ;
   const nextInside=next.x>minX&&next.x<maxX&&next.z>minZ&&next.z<maxZ;
   const enteringDoor=b.x<0?(player.pos.x>=maxX&&next.x<maxX):(player.pos.x<=minX&&next.x>minX);
   const leavingDoor=b.x<0?(player.pos.x<maxX&&next.x>=maxX):(player.pos.x>minX&&next.x<=minX);
-  const doorWidth=Math.abs(next.z-b.z)<5.0,canEnter=doorWidth&&(b.id===0||b.lockedUntil<=clock);
-  if(!wasInside&&nextInside&&(!enteringDoor||!canEnter)){next.copy(player.pos);}
-  else if(wasInside&&nextInside&&(next.z<=minZ||next.z>=maxZ||(b.x<0?next.x<=minX:next.x>=maxX))){next.copy(player.pos);}
+  const doorWidth=Math.abs(next.z-b.z)<5.25,locked=b.lockedUntil>clock&&!b.isPlayer;
+  if(!wasInside&&nextInside&&(!enteringDoor||!doorWidth||locked)){next.copy(player.pos);}
+  else if(wasInside&&nextInside&&(next.z<=minZ||next.z>=maxZ||(b.x<0?next.x<=minX:next.x>=maxX)|| (b.x<0?next.x>=maxX:next.x<=minX))){next.copy(player.pos);}
   else if(wasInside&&!nextInside&&(!leavingDoor||!doorWidth)){next.copy(player.pos);}
  }
  player.pos.x=next.x;player.pos.z=next.z;
- if(jumpPressed&&player.onGround){player.vel.y=player.selected===4?17:9.5;player.onGround=false;sound('jump');}jumpPressed=false;
- player.vel.y-=28*dt*(player.selected===4?.58:1);player.pos.y+=player.vel.y*dt;const upperFloor=playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.8&&Math.abs(player.pos.z-playerBase.z)<12.8&&player.pos.y>=7.25&&player.pos.y<=8.2&&player.vel.y<0;if(upperFloor){player.pos.y=7.58;player.vel.y=0;player.onGround=true;}let floorY=0;for(const base of bases){if(Math.abs(player.pos.x-base.x)<14&&Math.abs(player.pos.z-base.z)<15)floorY=.8;}
+ if(player.onGround)coyoteTimer=.12;else coyoteTimer=Math.max(0,coyoteTimer-dt);
+ if(jumpPressed)jumpBuffer=.12;else jumpBuffer=Math.max(0,jumpBuffer-dt);jumpPressed=false;
+ const groundedBefore=!!player.onGround;
+ if(jumpBuffer>0&&coyoteTimer>0){player.vel.y=player.selected===4?17:9.5;player.onGround=false;jumpBuffer=0;coyoteTimer=0;sound('jump');}
+ player.vel.y-=28*dt*(player.selected===4?.58:1);player.pos.y+=player.vel.y*dt;
+ const upperFloor=playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.8&&Math.abs(player.pos.z-playerBase.z)<14.2&&player.pos.y>=7.25&&player.pos.y<=8.2&&player.vel.y<0;
+ if(upperFloor){player.pos.y=7.58;player.vel.y=0;player.onGround=true;}
+ let floorY=0;
+ for(const base of bases){if(Math.abs(player.pos.x-base.x)<15&&Math.abs(player.pos.z-base.z)<17)floorY=.8;}
  if(playerBase.level2&&Math.abs(player.pos.x-playerBase.x-8.8)<1.7&&player.pos.z-playerBase.z<=9&&player.pos.z-playerBase.z>=-5){
   const step=THREE.MathUtils.clamp(Math.floor((8.6-(player.pos.z-playerBase.z))/1.25),0,10);floorY=Math.max(floorY,1.375+step*.62);
  }
- if(playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.6&&Math.abs(player.pos.z-playerBase.z)<12.5&&player.pos.y>7.2)floorY=Math.max(floorY,7.58);
- if(player.pos.y<=floorY){player.pos.y=floorY;player.vel.y=0;player.onGround=true;}
+ if(playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<14.6&&Math.abs(player.pos.z-playerBase.z)<16.4&&player.pos.y>7.2)floorY=Math.max(floorY,7.58);
+ if(player.pos.y<=floorY){player.pos.y=floorY;player.vel.y=0;player.onGround=true;}else player.onGround=false;
  player.group.position.set(player.pos.x,player.pos.y,player.pos.z);
- if(move.lengthSq()>.002){const faceYaw=Math.atan2(move.x,move.z);const targetQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),faceYaw);player.group.quaternion.slerp(targetQ,1-Math.exp(-13*dt));player.facingYaw=faceYaw;}
+ if(!groundedBefore&&player.onGround){player.group.userData.landPulse=.12;EffectPool.burst(player.pos.clone().setY(player.pos.y+.08),0xe8f8ff,9,.8);}
+ if(move.lengthSq()>.002){const faceYaw=Math.atan2(move.x,move.z);const targetQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),faceYaw);player.group.quaternion.slerp(targetQ,1-Math.exp(-18*dt));player.facingYaw=faceYaw;}
+ player.isSprinting=sprint&&inputLength>.1;
 }
+const MovementSystem={update:playerMovement};
+
 function updatePrompt(){const p=player.pos;let prompt='';if(dist2(p,shopGroup.position)<9)prompt='[E] OPEN GEAR SHOP';else if(dist2(p,fuseGroup.position)<7)prompt='[E] FUSE BRAINROTS';else{let best=null,bd=5.2;for(const item of conveyorItems){const d=dist2(p,item.group.position);if(d<bd){bd=d;best=item;}}if(best)prompt=`[E] BUY ${best.def.name} · ${fmt(best.def.cost)}`;else if(stealTarget&&eHeld)prompt='HOLD E · STEALING…';else{for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const s of b.slots){if(!s.data)continue;const wp=s.group.getWorldPosition(new THREE.Vector3());const d=dist2(p,wp);if(d<4.4&&Math.abs(p.y-wp.y)<3){prompt=`[E] HOLD TO STEAL ${s.data.name}`;break;}}if(prompt)break;}}}
  $('prompt').textContent=prompt;$('prompt').style.display=prompt?'block':'none';const ib=$('interactBtn');if(ib){ib.style.display=prompt?'block':'none';ib.textContent=prompt.includes('STEAL')?'STEAL':prompt.includes('BUY')?'BUY':prompt.includes('FUSE')?'FUSE':prompt.includes('SHOP')?'SHOP':'E';}}
 function updateSteal(dt){
@@ -657,24 +682,28 @@ function updateWorld(dt){energyRing.rotation.z+=dt*1.25;vendor.position.y=1.2+Ma
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.life-=dt;f.s.position.y+=dt*1.5;f.s.material.opacity=Math.max(0,f.life);if(f.life<=0){scene.remove(f.s);if(f.s.material.map)f.s.material.map.dispose();f.s.material.dispose();floaters.splice(i,1);}}
 }
 function updateCamera(dt){
+ zoomTarget=THREE.MathUtils.clamp(zoomTarget,1.6,26);
+ camDistance=THREE.MathUtils.damp(camDistance,zoomTarget,13,dt);
  const forward=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));
- cameraTarget.set(player.pos.x,player.pos.y+3.4,player.pos.z);
+ cameraTarget.set(player.pos.x,player.pos.y+3.3,player.pos.z);
  const horizontal=Math.cos(player.pitch),vertical=Math.sin(player.pitch);
  const offset=new THREE.Vector3(-forward.x*camDistance*horizontal,camDistance*vertical,-forward.z*camDistance*horizontal);
- // Clamp the camera to a safe orbit position first. Collision checks are isolated
- // so an unsupported/mobile raycast can never stop the render loop.
  let safeDistance=camDistance;
  try{
-  cameraRay.set(cameraTarget,offset.clone().normalize());cameraRay.far=Math.max(0,offset.length());
+  cameraRay.set(cameraTarget,offset.clone().normalize());cameraRay.far=Math.max(.1,offset.length());
   const hits=cameraRay.intersectObjects(cameraBlockers,false);
-  if(hits.length)safeDistance=Math.max(1.7,hits[0].distance-.55);
+  if(hits.length)safeDistance=Math.max(.55,hits[0].distance-.42);
  }catch(err){console.warn('Camera collision fallback:',err);}
- offset.setLength(safeDistance);
- const desired=cameraTarget.clone().add(offset);desired.y=Math.max(1.05,desired.y);
- if(!cameraReady){camera.position.copy(desired);cameraReady=true;}else camera.position.lerp(desired,1-Math.exp(-9*dt));
+ offset.setLength(Math.min(camDistance,safeDistance));
+ const desired=cameraTarget.clone().add(offset);desired.y=Math.max(1.02,desired.y);
+ if(!cameraReady){camera.position.copy(desired);cameraReady=true;}else camera.position.lerp(desired,1-Math.exp(-16*dt));
+ // A final ground clearance guard prevents the camera dipping below the map even at steep pitch.
+ camera.position.y=Math.max(1.02,camera.position.y);
  camera.lookAt(cameraTarget);
- const rig=player.group.userData.rig;if(rig){const alpha=camDistance<2?0.12:1;rig.head.material.transparent=alpha<1;rig.head.material.opacity=alpha;rig.faceDecal.material.transparent=true;rig.faceDecal.material.opacity=alpha;}
+ const rig=player.group.userData.rig;if(rig){const alpha=camera.position.distanceTo(cameraTarget)<2.2?.08:1;rig.head.material.transparent=alpha<1;rig.head.material.opacity=alpha;rig.faceDecal.material.transparent=true;rig.faceDecal.material.opacity=alpha;}
 }
+const CameraSystem={update:updateCamera};
+
 function updateUI(){ $('cash').textContent=fmt(player.cash);$('income').textContent=fmt(globalIncome)+'/s';$('rebirths').textContent=playerBase.rebirth;$('rebirthNeed').textContent='NEXT REBIRTH · '+fmt(rebirthCost());$('rebirthFill').style.width=Math.min(100,player.cash/rebirthCost()*100)+'%';
  const rows=bases.map(b=>({b,total:b.slots.reduce((n,s)=>n+(s.data?s.data.rate:0),0)})).sort((a,b)=>b.total-a.total);$('boardRows').innerHTML=rows.map(({b,total})=>`<div class="boardRow"><span class="left"><i class="dot" style="background:#${teamColors[b.id].toString(16).padStart(6,'0')}"></i>${b.name}</span><b>${fmt(total)}/s</b></div>`).join('');}
 
@@ -693,8 +722,8 @@ interactButton?.addEventListener('pointerup',releaseInteract);interactButton?.ad
 $('helpToggle')?.addEventListener('click',()=>{$('helpPanel').style.display=$('helpPanel').style.display==='block'?'none':'block';});
 $('leaderboard')?.querySelector('h3')?.addEventListener('click',()=>{$('leaderboard').classList.toggle('collapsed');});
 if(innerWidth<=700)$('leaderboard')?.classList.add('collapsed');
-let pinchStart=0,pinchDist=0;window.addEventListener('touchstart',e=>{if(e.touches.length===2){pinchStart=camDistance;pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:true});
-window.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);camDistance=THREE.MathUtils.clamp(pinchStart-(d-pinchDist)*.035,1.5,24);}},{passive:true});
+let pinchStart=0,pinchDist=0;window.addEventListener('touchstart',e=>{if(e.touches.length===2){pinchStart=zoomTarget;pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:true});
+window.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoomTarget=THREE.MathUtils.clamp(pinchStart-(d-pinchDist)*.035,1.6,26);}},{passive:true});
 
 // Main loop
 let frameErrorShown=false;
