@@ -17,7 +17,8 @@
 .slotKey{width:62px;height:58px;border-radius:9px;border:1px solid #ffffff30;background:linear-gradient(145deg,#26364b,#111a29);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;color:white}.slotKey.active{border:2px solid #ffe16a;box-shadow:0 0 14px #ffdb4d77}.slotKey .num{position:absolute;top:3px;left:6px;font-size:9px;color:#adc1d9}.slotKey .emoji{font-size:20px;line-height:22px}.slotKey .gear{font-size:9px;font-weight:800;text-align:center}.slotKey .locked{position:absolute;inset:0;background:#0009;border-radius:8px;display:grid;place-items:center;font-size:12px}
 #crosshair{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%)}#toast{position:absolute;top:130px;left:50%;transform:translateX(-50%);padding:9px 15px;border-radius:9px;background:#101c2ae8;border:1px solid #ffffff2d;font-weight:800;font-size:13px;opacity:0;transition:opacity .2s}#toast.show{opacity:1}
 #modalWrap{position:fixed;inset:0;background:#020711aa;display:none;place-items:center;z-index:5;pointer-events:auto}#modal{width:min(560px,92vw);max-height:84vh;overflow:auto;padding:20px}.modalHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.modalHead h2{margin:0;font-size:22px}.close{background:#ffffff16;color:white;border:1px solid #ffffff26;border-radius:8px;padding:6px 10px;cursor:pointer}.modalText{color:#c4d3e5;font-size:13px;line-height:1.5}.shopGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.shopItem{background:#ffffff0c;border:1px solid #ffffff1e;border-radius:10px;padding:11px}.shopItem strong{display:block;font-size:13px}.shopItem small{display:block;color:#afc0d4;margin:5px 0 9px;font-size:11px;line-height:1.4}.shopItem button,.actionBtn{width:100%;border:0;border-radius:8px;background:linear-gradient(110deg,#287de0,#25b9bb);color:white;font-weight:900;padding:8px;cursor:pointer}.shopItem button:disabled{opacity:.35;cursor:not-allowed}.fuseRow{display:flex;align-items:center;justify-content:space-between;padding:8px;border-bottom:1px solid #ffffff18;font-size:12px}.fuseRow button{background:#4b8cf0;color:white;border:0;border-radius:7px;padding:5px 9px;cursor:pointer}
-#mobileHelp{position:absolute;bottom:84px;left:12px;font-size:10px;color:#eef8ffb8;display:none}
+#mobileHelp{display:none}#crosshair{pointer-events:none}
+@media(max-width:700px){#crosshair{display:none}}
 #mobileControls{display:none;position:fixed;inset:0;pointer-events:none;z-index:4}
 #joyBase{position:absolute;left:18px;bottom:118px;width:112px;height:112px;border-radius:50%;background:#dbeafe2b;border:2px solid #ffffff65;backdrop-filter:blur(4px);pointer-events:auto;touch-action:none}
 #joyKnob{position:absolute;left:31px;top:31px;width:48px;height:48px;border-radius:50%;background:#eaf5ffb8;border:2px solid #fff;box-shadow:0 3px 14px #0005}
@@ -282,30 +283,74 @@ function renderHotbar(){const h=$('hotbar');h.innerHTML='';for(const d of gearDa
 function selectGear(id){if(!player.gears.has(id)){toast('Buy this gear from the Gear Shop first.');return;}player.selected=id;renderHotbar();if(id===4)toast('Gravity Coil equipped · jump boost active');if(id===7&&!player.invisible){player.invisible=true;player.group.traverse(o=>{if(o.isMesh&&o.material)o.material.transparent=true,o.material.opacity=.25;});toast('Cloak activated');}}
 renderHotbar();
 function shopUI(){const html=`<div class="modalText">Buy gear with cash. Rebirth requirements are permanent unlock gates. Your currently equipped gear appears in the hotbar.</div><div class="shopGrid">${gearData.map(d=>`<div class="shopItem"><strong>${d.emoji} ${d.id}. ${d.name}</strong><small>${d.desc}<br>Cost: ${d.price?fmt(d.price):'FREE'} · Rebirths: ${d.rebirth}</small><button data-gear="${d.id}">${player.gears.has(d.id)?'OWNED':(player.cash>=d.price&&playerBase.rebirth>=d.rebirth?'BUY':'LOCKED / NEED MORE')}</button></div>`).join('')}</div>`;modal('🛒 Gear Shop',html);$('modalBody').querySelectorAll('[data-gear]').forEach(btn=>btn.onclick=()=>{const id=+btn.dataset.gear,d=gearData[id-1];if(player.gears.has(id))return;if(player.cash<d.price||playerBase.rebirth<d.rebirth){toast('Insufficient cash or rebirth level.');return;}player.cash-=d.price;player.gears.add(id);sound('cash');toast(d.name+' purchased!');shopUI();renderHotbar();});}
-function fuseUI(){const owned=playerBase.slots.map((s,i)=>s.data?{s,i,d:s.data}:null).filter(Boolean);const html=`<div class="modalText">Choose four Brainrots from your base to fuse. They are consumed and replaced by one Brainrot from the next rarity tier. Higher rarities have a chance at a stronger result.</div><div id="fuseList">${owned.map(o=>`<div class="fuseRow"><span>${o.d.emoji} ${o.d.name} · ${o.d.rarity}</span><label><input type="checkbox" value="${o.i}" class="fuseCheck"> Select</label></div>`).join('')||'<p class="modalText">Your base has no Brainrots yet.</p>'}</div><p id="fuseCount" class="modalText">Selected: 0 / 4</p><button class="actionBtn" id="fuseNow">FUSE FOUR BRAINROTS</button>`;modal('✨ Fusion Chamber',html);const checks=[...$('modalBody').querySelectorAll('.fuseCheck')];checks.forEach(c=>c.onchange=()=>{$('fuseCount').textContent=`Selected: ${checks.filter(x=>x.checked).length} / 4`;});$('fuseNow').onclick=()=>{const ids=checks.filter(x=>x.checked).map(x=>+x.value);if(ids.length!==4){toast('Select exactly four Brainrots.');return;}const selected=ids.map(i=>playerBase.slots[i].data);const max=Math.max(...selected.map(d=>brainrots.indexOf(d)));const candidates=brainrots.filter((d,i)=>i>max&&i<=max+2);const result=candidates[Math.floor(Math.random()*candidates.length)]||brainrots[brainrots.length-1];ids.forEach(i=>removeSlot(playerBase.slots[i]));addToSlot(playerBase,result);sound('cash');toast('Fusion complete: '+result.name+'!');closeModal();};}
+function fuseUI(){
+ const owned=playerBase.slots.map((slot,index)=>slot.data?{slot,index,def:slot.data}:null).filter(Boolean);
+ const html=`<div class="modalText">Select four Brainrots. Their combined rarity determines the possible result.</div>
+ <div id="fuseList">${owned.map(o=>`<div class="fuseRow"><span>${o.def.emoji} ${o.def.name} · ${o.def.rarity}</span><label><input type="checkbox" value="${o.index}" class="fuseCheck"> Select</label></div>`).join('')||'<p class="modalText">Your base has no Brainrots yet.</p>'}</div>
+ <p id="fuseCount" class="modalText">Selected: 0 / 4</p><div id="fuseOdds" class="modalText">Choose four to view possible fusion results.</div>
+ <button class="actionBtn" id="fuseNow">FUSE FOUR BRAINROTS</button>`;
+ modal('✨ Fusion Chamber',html);
+ const checks=[...$('modalBody').querySelectorAll('.fuseCheck')];
+ function getDistribution(){
+  const chosen=checks.filter(x=>x.checked).map(x=>playerBase.slots[+x.value]?.data).filter(Boolean);
+  if(chosen.length!==4)return [];
+  const highest=Math.max(...chosen.map(d=>brainrots.indexOf(d)));
+  const defs=brainrots.slice(highest+1,Math.min(brainrots.length,highest+4));
+  if(!defs.length)return [];
+  const raw=[.60,.27,.13].slice(0,defs.length),sum=raw.reduce((a,b)=>a+b,0);
+  return defs.map((def,i)=>({def,prob:raw[i]/sum}));
+ }
+ checks.forEach(c=>c.onchange=()=>{
+  const count=checks.filter(x=>x.checked).length;
+  $('fuseCount').textContent='Selected: '+count+' / 4';
+  const dist=getDistribution();
+  $('fuseOdds').innerHTML=dist.length?dist.map(o=>'<div class="fuseRow"><span>'+o.def.emoji+' '+o.def.name+'</span><b>'+(o.prob*100).toFixed(0)+'%</b></div>').join(''):'Choose four to view possible fusion results.';
+ });
+ $('fuseNow').onclick=()=>{
+  const ids=checks.filter(x=>x.checked).map(x=>+x.value);
+  if(ids.length!==4){toast('Select exactly four Brainrots.');return;}
+  const dist=getDistribution();if(!dist.length){toast('No higher fusion tier is available.');return;}
+  let roll=Math.random(),result=dist[dist.length-1].def;
+  for(const option of dist){roll-=option.prob;if(roll<=0){result=option.def;break;}}
+  ids.forEach(i=>removeSlot(playerBase.slots[i]));
+  if(!addToSlot(playerBase,result)){toast('Could not place the fused Brainrot.');return;}
+  sound('cash');toast('Fusion complete: '+result.name+'!');closeModal();
+ };
+}
 
 // ---------- Economy and rebirth ----------
 player.cash=1000;player.mult=1;player.rebirth=0;let globalIncome=0;
 function rebirthCost(){return Math.round(100000*Math.pow(3.1,playerBase.rebirth));}
 function addSecondFloor(base){
  if(base.level2)return;base.level2=true;
- box(base.group,24,.65,26,mat(0x41627d,.8,{map:wallTex}),0,7.25,0,false);
- for(const x of [-11.7,11.7])box(base.group,.5,1.5,25,wallMats[0],x,8.2,0,false);
- for(const z of [-12.7,12.7])box(base.group,24,1.5,.5,wallMats[0],0,8.2,z,false);
- // A lift pad links the two floors because the prototype uses simple character physics.
+ // Reinforced upper deck, glazed guardrails and a transparent viewing balcony.
+ box(base.group,24,.65,26,mat(0xffffff,.48,{map:tileTex,metalness:.08}),0,7.25,0,false);
+ const glass=new THREE.MeshPhysicalMaterial({color:0xbfefff,roughness:.1,metalness:.04,transparent:true,opacity:.24,transmission:.45,thickness:.25,clearcoat:1});
+ for(const x of [-11.7,11.7]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,1.5,25),glass);rail.position.set(x,8.35,0);base.group.add(rail);}
+ for(const z of [-12.7,12.7]){const rail=new THREE.Mesh(new THREE.BoxGeometry(24,1.5,.18),glass);rail.position.set(0,8.35,z);base.group.add(rail);}
+ // A visible stepped staircase on the rear-right side.
+ for(let i=0;i<10;i++){
+  const step=box(base.group,2.8,.55,1.45,mat(0x586d7d,.55,{metalness:.22}),8.8,1.1+i*.62,8.5-i*1.4,false);
+  step.userData.stairStep=i;
+  box(base.group,2.9,.12,1.5,mat(teamColors[base.id],.3,{emissive:teamColors[base.id],emissiveIntensity:.18}),8.8,1.42+i*.62,8.5-i*1.4,false);
+ }
+ const stairRail=new THREE.Mesh(new THREE.BoxGeometry(.14,1.25,14),glass);stairRail.position.set(10.25,4.6,1.9);stairRail.rotation.x=-.42;base.group.add(stairRail);
+ // Lift remains as a reliable alternate route between levels.
  base.lift=box(base.group,3,.3,3,mat(0x31d6bd,.3,{emissive:0x00bda3,emissiveIntensity:.9}),-9,.75,9,false);
  const liftLabel=textSprite('LIFT ▲','#a6fff1',15);liftLabel.scale.set(2.5,.7,1);liftLabel.position.set(-9,2,9);base.group.add(liftLabel);
  base.liftTop=box(base.group,3,.3,3,mat(0x31d6bd,.3,{emissive:0x00bda3,emissiveIntensity:.9}),-9,7.8,9,false);
  const topLabel=textSprite('LIFT ▼','#a6fff1',15);topLabel.scale.set(2.5,.7,1);topLabel.position.set(-9,9,9);base.group.add(topLabel);
- for(let row=0;row<5;row++)for(let col=0;col<2;col++){
-   const sx=col===0?-5.4:5.4,sz=-9.5+row*4.75;
-   const ped=cylinder(base.group,1.25,1.25,.55,mat(0x35485a,.45,{emissive:teamColors[base.id],emissiveIntensity:.18}),sx,8.15,sz,16);
-   cylinder(base.group,1.35,1.35,.12,mat(teamColors[base.id],.4,{emissive:teamColors[base.id],emissiveIntensity:.6}),sx,8.45,sz,24);
-   const collect=box(base.group,3.3,.25,1.8,mat(0x27c76b,.45,{emissive:0x0b632d,emissiveIntensity:.25}),sx,7.92,sz+1.7,false);
-   const cs=textSprite('COLLECT $0','#9bffbc',16);cs.scale.set(3.2,.8,1);cs.position.set(sx,8.95,sz+1.7);base.group.add(cs);
+ // Six additional production platforms: two columns by three rows.
+ for(let row=0;row<3;row++)for(let col=0;col<2;col++){
+   const sx=col===0?-5.4:5.4,sz=-8+row*8;
+   const ped=cylinder(base.group,1.25,1.25,.55,mat(0x35485a,.42,{emissive:teamColors[base.id],emissiveIntensity:.22}),sx,8.15,sz,20);
+   cylinder(base.group,1.35,1.35,.12,mat(teamColors[base.id],.4,{emissive:teamColors[base.id],emissiveIntensity:.7}),sx,8.45,sz,28);
+   const collect=box(base.group,2.2,.25,2.2,mat(0x27c76b,.42,{emissive:0x0b632d,emissiveIntensity:.3}),sx,7.92,sz+1.8,false);
+   const cs=textSprite('$0','#9bffbc',18);cs.scale.set(2.3,.75,1);cs.position.set(sx,8.95,sz+1.8);base.group.add(cs);
    base.slots.push({index:base.slots.length,group:null,data:null,bank:0,ped,ring:null,collect,label:cs,local:{x:sx,z:sz,y:8.55},upper:true,lastBill:0});
  }
- toast('SECOND FLOOR UNLOCKED · 10 EXTRA SLOTS · USE THE LIFT');
+ const balcony=new THREE.Mesh(new THREE.BoxGeometry(.16,1.45,18),glass);balcony.position.set(11.7,8.35,0);base.group.add(balcony);
+ toast('SECOND FLOOR UNLOCKED · 6 EXTRA SLOTS · STAIRS / LIFT');
 }
 $('rebirthBtn').onclick=()=>{const need=rebirthCost();if(player.cash<need){toast('Need '+fmt(need)+' to rebirth.');return;}player.cash=0;playerBase.slots.forEach(removeSlot);playerBase.rebirth++;playerBase.mult*=playerBase.rebirth===1?1.5:playerBase.rebirth===2?1.33:1.5;player.mult=playerBase.mult;player.gears.add(1);if(playerBase.rebirth>=1)player.gears.add(2);if(playerBase.rebirth>=3)player.gears.add(5);playerBase.group.position.y=0;if(playerBase.rebirth===1)addSecondFloor(playerBase);else toast('REBIRTH! Permanent income multiplier increased.');renderHotbar();};
 
@@ -371,7 +416,12 @@ function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let 
  for(const b of bases){if(b.id===0||b.lockedUntil<=clock)continue;const edge=b.x<0?b.x+13:b.x-13;const crossed=(b.x<0?next.x<edge:next.x>edge)&&Math.abs(next.z-b.z)<5.7&&Math.abs(player.pos.x-edge)<1.8;if(crossed)next.x=player.pos.x;}
  player.pos.x=next.x;player.pos.z=next.z;
  if(jumpPressed&&player.onGround){player.vel.y=player.selected===4?17:9.5;player.onGround=false;sound('jump');}jumpPressed=false;
- player.vel.y-=28*dt*(player.selected===4?.58:1);player.pos.y+=player.vel.y*dt;const upperFloor=playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.8&&Math.abs(player.pos.z-playerBase.z)<12.8&&player.pos.y>=7.25&&player.pos.y<=8.2&&player.vel.y<0;if(upperFloor){player.pos.y=7.58;player.vel.y=0;player.onGround=true;}let floorY=0;for(const base of bases){if(Math.abs(player.pos.x-base.x)<14&&Math.abs(player.pos.z-base.z)<15)floorY=.8;}if(player.pos.y<=floorY){player.pos.y=floorY;player.vel.y=0;player.onGround=true;}
+ player.vel.y-=28*dt*(player.selected===4?.58:1);player.pos.y+=player.vel.y*dt;const upperFloor=playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.8&&Math.abs(player.pos.z-playerBase.z)<12.8&&player.pos.y>=7.25&&player.pos.y<=8.2&&player.vel.y<0;if(upperFloor){player.pos.y=7.58;player.vel.y=0;player.onGround=true;}let floorY=0;for(const base of bases){if(Math.abs(player.pos.x-base.x)<14&&Math.abs(player.pos.z-base.z)<15)floorY=.8;}
+ if(playerBase.level2&&Math.abs(player.pos.x-playerBase.x-8.8)<1.7&&player.pos.z-playerBase.z<=9&&player.pos.z-playerBase.z>=-5){
+  const step=THREE.MathUtils.clamp(Math.floor((9-(player.pos.z-playerBase.z))/1.4),0,9);floorY=Math.max(floorY,1.35+step*.62);
+ }
+ if(playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.6&&Math.abs(player.pos.z-playerBase.z)<12.5&&player.pos.y>7.2)floorY=Math.max(floorY,7.58);
+ if(player.pos.y<=floorY){player.pos.y=floorY;player.vel.y=0;player.onGround=true;}
  player.group.position.set(player.pos.x,player.pos.y,player.pos.z);player.group.rotation.y=player.yaw;
 }
 function updatePrompt(){const p=player.pos;let prompt='';if(dist2(p,shopGroup.position)<9)prompt='[E] OPEN GEAR SHOP';else if(dist2(p,fuseGroup.position)<7)prompt='[E] FUSE BRAINROTS';else{let best=null,bd=5.2;for(const item of conveyorItems){const d=dist2(p,item.group.position);if(d<bd){bd=d;best=item;}}if(best)prompt=`[E] BUY ${best.def.name} · ${fmt(best.def.cost)}`;else if(stealTarget&&eHeld)prompt='HOLD E · STEALING…';else{for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const s of b.slots){if(!s.data)continue;const wp=s.group.getWorldPosition(new THREE.Vector3());const d=dist2(p,wp);if(d<4.4){prompt=`[E] HOLD TO STEAL ${s.data.name}`;break;}}if(prompt)break;}}}
