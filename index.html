@@ -483,10 +483,10 @@ function rebirthCost(){return Math.round(100000*Math.pow(3.1,playerBase.rebirth)
 function addSecondFloor(base,quiet=false){
  if(base.level2)return;base.level2=true;
  // Reinforced upper deck, glazed guardrails and a transparent viewing balcony.
- box(base.group,24,.65,26,mat(0xffffff,.48,{map:tileTex,metalness:.08}),0,7.25,0,false);
+ const upperFloor=box(base.group,30,.65,34,mat(0xffffff,.38,{map:tileTex,metalness:.08}),0,7.25,0,false);upperFloor.userData.cameraBlocker=true;cameraBlockers.push(upperFloor);
  const glass=new THREE.MeshPhysicalMaterial({color:0xbfefff,roughness:.1,metalness:.04,transparent:true,opacity:.24,transmission:.45,thickness:.25,clearcoat:1});
- for(const x of [-11.7,11.7]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,1.5,25),glass);rail.position.set(x,8.35,0);base.group.add(rail);}
- for(const z of [-12.7,12.7]){const rail=new THREE.Mesh(new THREE.BoxGeometry(24,1.5,.18),glass);rail.position.set(0,8.35,z);base.group.add(rail);}
+ for(const x of [-14.2,14.2]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,1.5,33),glass);rail.position.set(x,8.35,0);base.group.add(rail);cameraBlockers.push(rail);}
+ for(const z of [-16.2,16.2]){const rail=new THREE.Mesh(new THREE.BoxGeometry(29,1.5,.18),glass);rail.position.set(0,8.35,z);base.group.add(rail);cameraBlockers.push(rail);}
  // A visible stepped staircase on the rear-right side.
  for(let i=0;i<11;i++){
   const z=8.5-i*1.25,y=1.1+i*.62;
@@ -560,7 +560,7 @@ function tryInteract(){if($('modalWrap').style.display==='grid')return;const p=p
  // steal start / hold is completed in update
  let best=null,bd=4.4;for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const s of b.slots){if(!s.data)continue;const wp=s.group.getWorldPosition(new THREE.Vector3());const d=dist2(p,wp);if(d<bd&&Math.abs(p.y-wp.y)<3){bd=d;best={base:b,slot:s};}}}if(best){eHoldTime=0;stealTarget=best;toast('Hold E for 2 seconds to steal '+best.slot.data.name);return;}
  // activate nearby lock pads manually, although stepping also triggers
- const near=bases.find(b=>dist2(p,new THREE.Vector3(b.x+(b.x<0?9:-9),b.z))<3.4&&b.id===0);if(near)activateLock(near);
+ const near=bases.find(b=>dist2(p,new THREE.Vector3(b.x+(b.x<0?10:-10),0,b.z))<3.4&&b.id===0);if(near)activateLock(near);
 }
 let stealTarget=null;
 function activateLock(base){if(base.lockedUntil>clock)return;base.lockedUntil=clock+60+base.rebirth*8;base.barrier.visible=true;base.timer.visible=true;base.barrier.material.color.set(teamColors[base.id]);base.barrier.material.emissive.set(teamColors[base.id]);for(const l of base.laserLines)l.visible=true;sound('laser');toast('BASE LOCKED FOR '+(60+base.rebirth*8)+' SECONDS');}
@@ -613,7 +613,7 @@ const BotAI=(()=>{
  function moveTo(bot,target,dt,speed,targetBase=null){
   let dest=target.clone();
   if(targetBase&&!inside(bot.pos,targetBase)&&inside(dest,targetBase)){
-   const door=doorPoint(targetBase,dest.z);if(dist2(bot.pos,door)>2.35)dest=door;
+   const door=doorPoint(targetBase,targetBase.z+THREE.MathUtils.clamp(dest.z-targetBase.z,-3.8,3.8));if(dist2(bot.pos,door)>2.35)dest=door;
   }
   if(inside(bot.pos,bot.base)&&!inside(dest,bot.base)){
    const exit=doorPoint(bot.base,bot.base.z);if(dist2(bot.pos,exit)>2.25)dest=exit;
@@ -701,7 +701,7 @@ const BotAI=(()=>{
   }
   if(bot.mode===states.RETREAT){
    const home=new THREE.Vector3(base.x, .8,base.z+13.2);
-   if(moveTo(bot,home,dt,8)<2.8){if(bot.carrying){const pack=bot.carrying;addToSlot(base,pack.def);bot.carrying=null;}bot.mode=states.COLLECT;bot.lastCollect=clock;}
+   if(moveTo(bot,home,dt,8,base)<2.8){if(bot.carrying){const pack=bot.carrying;addToSlot(base,pack.def);bot.carrying=null;}bot.mode=states.COLLECT;bot.lastCollect=clock;}
    return;
   }
   // PATROL_CENTER: roam around the conveyor, then re-evaluate purchasing or raiding.
@@ -790,11 +790,11 @@ function updateBaseSystems(dt){globalIncome=0;for(const b of bases){const total=
  if(b.isPlayer){for(const s of b.slots){if(s.data){const wp=s.collect.getWorldPosition(new THREE.Vector3());if(dist2(player.pos,wp)<2.1&&Math.abs(player.pos.y-wp.y)<2.1&&s.bank>=1&&(autoCollect||eHeld)){const amount=Math.floor(s.bank);s.bank-=amount;player.cash+=amount;sound('cash');floatText('+'+fmt(amount),new THREE.Vector3(player.pos.x,2.8,player.pos.z));EffectPool.burst(new THREE.Vector3(player.pos.x,.95,player.pos.z),0x84ffb4,12,1.05);}}}}
  else{b.coins+=0;}}
  // lock pad step activation
- if(dist2(player.pos,new THREE.Vector3(playerBase.x+9,playerBase.z))<2.3&&Math.abs(player.pos.y-.68)<1.8&&playerBase.lockedUntil<clock)activateLock(playerBase);
+ if(dist2(player.pos,new THREE.Vector3(playerBase.x+10,0,playerBase.z))<2.3&&Math.abs(player.pos.y-.68)<1.8&&playerBase.lockedUntil<clock)activateLock(playerBase);
  // lift between the first and second floor
- if(playerBase.level2&&dist2(player.pos,new THREE.Vector3(playerBase.x-9,playerBase.z+9))<1.9){if(player.pos.y>4){player.pos.y=0;player.vel.y=0;toast('Returned to ground floor.');}else{player.pos.y=7.58;player.vel.y=0;toast('Welcome to the second floor.');}}
+ if(playerBase.level2&&dist2(player.pos,new THREE.Vector3(playerBase.x-9,0,playerBase.z+9))<1.9){if(player.pos.y>4){player.pos.y=0;player.vel.y=0;toast('Returned to ground floor.');}else{player.pos.y=7.58;player.vel.y=0;toast('Welcome to the second floor.');}}
  // home pad claim
- if(player.carrying&&dist2(player.pos,new THREE.Vector3(playerBase.x,playerBase.z+13.2))<3.5&&Math.abs(player.pos.y-.8)<2)claimCarried();
+ if(player.carrying&&dist2(player.pos,new THREE.Vector3(playerBase.x,0,playerBase.z+13.2))<3.5&&Math.abs(player.pos.y-.8)<2)claimCarried();
 }
 const floaters=[],floatPool=[];
 for(let i=0;i<28;i++){const sprite=textSprite('$0','#96ffb8',28);sprite.scale.set(2.8,.8,1);sprite.visible=false;scene.add(sprite);floatPool.push({s:sprite,life:0});}
