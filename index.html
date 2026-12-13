@@ -193,6 +193,56 @@ function makeBrainrot(def){const g=new THREE.Group();const c=rarityColors[def.ra
  case'secret':{sphere(g,1.1,mat(0x7d4bd6,.25,{emissive:0x632eff,emissiveIntensity:1}),0,2,0);cylinder(g,.8,.95,.45,gold,0,3,0,5);for(let i=0;i<5;i++)cylinder(g,.09,.09,.75,gold,Math.cos(i*1.25)*.65,3.55+Math.sin(i*1.25)*.15,Math.sin(i*1.25)*.65,6);const halo=new THREE.Mesh(new THREE.TorusGeometry(1.35,.07,8,24),gold);halo.rotation.x=Math.PI/2;halo.position.y=2.2;g.add(halo);break}
  }
  if(['Mythic','Brainrot God','Secret'].includes(def.rarity)){const halo=new THREE.Mesh(new THREE.TorusGeometry(1.35,.06,8,24),accent);halo.rotation.x=Math.PI/2;halo.position.y=1.95;g.add(halo);}
+
+ // Signature sculpted accessories: curved tubes, extruded pizza, glassy eyes and animated halos.
+ const tube=(points,radius,material)=>{const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,24,radius,8,false),material);mesh.castShadow=true;g.add(mesh);return mesh;};
+ if(def.kind==='noob'){
+  const shape=new THREE.Shape();shape.moveTo(-.72,-.55);shape.lineTo(.72,-.55);shape.lineTo(0,.82);shape.closePath();
+  const slice=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.28,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.09,bevelThickness:.08}),mat(0xffd044,.48));slice.position.set(-.72,2.65,.28);g.add(slice);
+  for(const [px,py] of [[-.35,2.98],[.05,3.2],[.34,2.95]])sphere(g,.14,mat(0xc52d35,.35),px,py,.72);
+ }
+ if(def.kind==='cactus'){
+  tube([[0,2.1,.5],[.05,2.55,.65],[.12,2.9,.7],[.1,3.18,.68]],.16,mat(0x2f9e59,.7));
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;sphere(g,.045,mat(0xe8f3bf),Math.cos(a)*.43,2.35+(i%3)*.22,.32+Math.sin(a)*.16);}
+ }
+ if(def.kind==='cheese'){
+  for(const [px,py,pz,rr] of [[-.35,1.65,.52,.12],[.2,1.82,.48,.16],[.42,2.25,.35,.1],[-.1,2.48,.45,.11]])sphere(g,rr,mat(0xe0a91d,.65),px,py,pz);
+  sphere(g,.24,mat(0xf3a6ad),-.65,2.78,.1);sphere(g,.24,mat(0xf3a6ad),.65,2.78,.1);
+  tube([[.6,.55,.1],[1,.45,.12],[1.35,.7,.18],[1.5,1.05,.22]],.055,mat(0xb97849));
+ }
+ if(def.kind==='log'){
+  for(let y=.65;y<2.35;y+=.42){const ring=new THREE.Mesh(new THREE.TorusGeometry(.64,.035,8,24),mat(0x5c3827));ring.position.set(0,y,0);ring.rotation.x=Math.PI/2;g.add(ring);}
+  const bat=cylinder(g,.12,.19,1.9,mat(0x956039,.7),1.25,2.2,.1,12);bat.rotation.z=-.28;
+ }
+ if(def.kind==='coffee'){
+  const heart=new THREE.Mesh(new THREE.TorusGeometry(.2,.045,8,18),mat(0xffd6ad));heart.position.set(0,3.08,.57);g.add(heart);
+  const scarf=tube([[-.45,2.85,-.1],[-1.1,3.05,-.25],[-1.65,2.82,-.2]],.13,mat(0xd83243,.45,{emissive:0x4a0810,emissiveIntensity:.25}));
+ }
+ if(def.kind==='tree'){
+  for(let i=0;i<10;i++){const a=i*Math.PI*2/10;sphere(g,.16,mat(0x9acb55,.6),Math.cos(a)*.72,2.9+(i%3)*.2,Math.sin(a)*.62);}
+ }
+ if(def.kind==='banana'){
+  for(let i=0;i<4;i++){const a=(i/3-.5)*1.4;tube([[Math.sin(a)*.2,.2,.25],[Math.sin(a)*.45,.75,.35],[Math.sin(a)*.55,1.25,.22],[Math.sin(a)*.35,1.55,.1]],.14,mat(0xffd22e,.42));}
+ }
+ if(def.kind==='ballerina'){
+  for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.8+i*.16,.13,10,36),mat(i===1?0xff8fc8:0xffc1e0,.55));t.position.y=1.05+i*.12;t.rotation.x=Math.PI/2;g.add(t);}
+ }
+ if(def.kind==='bomber'){
+  for(const side of [-1,1]){const prop=new THREE.Group();prop.position.set(side*1.5,1.55,.7);g.add(prop);for(let k=0;k<3;k++){const blade=box(prop,.12,1.05,.12,mat(0x27343d,.45,{metalness:.5}),0,0,0);blade.rotation.z=k*Math.PI/3;}prop.userData.spin=true;}
+ }
+ if(def.kind==='fridge'){
+  tube([[0,2.5,0],[.1,3.1,0],[.18,3.55,.08],[.12,3.9,.15]],.18,mat(0x9b7048,.72));
+  sphere(g,.36,mat(0xb88b5d),.12,3.92,.16);const shades=mat(0x171c25,.2,{metalness:.25});box(g,.25,.09,.08,shades,-.04,4,.48);box(g,.25,.09,.08,shades,.28,4,.48);
+ }
+ if(def.kind==='shark'){
+  const fin=new THREE.Mesh(new THREE.ConeGeometry(.5,1.05,3),mat(0x2378c7,.4));fin.position.set(0,2.55,-.15);fin.rotation.z=Math.PI;g.add(fin);
+  for(let i=0;i<5;i++)box(g,.035,.38,.025,mat(0x9bd8ff),.62,2.15-i*.22,.18,false);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;sphere(g,.045,mat(0x9fe9ff,.25,{emissive:0x39caff,emissiveIntensity:1}),Math.cos(a)*1.35,2.2+Math.sin(a)*.7,0);}
+ }
+ if(def.kind==='secret'){
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(1.35,.09,12,64),mat(0xd18cff,.25,{emissive:0xa24cff,emissiveIntensity:2}));halo.position.y=3.25;halo.rotation.x=.4;g.add(halo);
+  const crown=cylinder(g,.55,.8,.35,gold,0,3.55,0,8);for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.12,.42,5),gold);spike.position.set(Math.cos(i*Math.PI*2/5)*.48,3.92,Math.sin(i*Math.PI*2/5)*.48);g.add(spike);}
+ }
  const label=textSprite(def.name+'  ·  '+def.rarity+'  ·  '+fmt(def.rate)+'/s','#ffffff',18);label.scale.set(6.8,1.25,1);label.position.set(0,4.15,0);g.add(label);
  return g;
 }
