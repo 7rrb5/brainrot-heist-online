@@ -585,7 +585,7 @@ function botHit(bot,power){if(bot.carrying){const d=bot.carrying;addToSlot(d.own
 function nearestPlayerBaseSlot(){return playerBase.slots.find(s=>s.data)}
 // Tactical bot AI: seven explicit states, income collection, buying, raids and home defence.
 const BotAI=(()=>{
- const states={DEFEND:'DEFEND_BASE',LOCK:'LOCK_BASE',COLLECT:'COLLECT_INCOME',BUY:'BUY_UNIT',RAID:'RAID_ENEMY',UPGRADE:'UPGRADE_GEAR_AND_REBIRTH',PATROL:'PATROL_CENTER'};
+ const states={DEFEND:'DEFEND_BASE',LOCK:'LOCK_BASE',COLLECT:'COLLECT_INCOME',BUY:'BUY_UNIT',RAID:'RAID_ENEMY',UPGRADE:'UPGRADE_GEAR_AND_REBIRTH',PATROL:'PATROL_CENTER',RETREAT:'RETREAT'};
  const ray=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
  const walls=()=>cameraBlockers.filter(o=>o.userData.botBlocker);
  const inside=(p,b)=>Math.abs(p.x-b.x)<14.2&&Math.abs(p.z-b.z)<16.2;
@@ -599,7 +599,7 @@ const BotAI=(()=>{
  }
  function select(bot){
   const b=bot.base,hasValuable=b.slots.some(s=>s.data&&s.data.rate>=180);
-  const nearEnemy=bases.some(other=>other!==b&&dist2(new THREE.Vector3(other.x,other.z),new THREE.Vector3(b.x,b.z))<22&&other.slots.some(s=>s.data));
+  const nearEnemy=bases.some(other=>other!==b&&dist2(new THREE.Vector3(other.x,0,other.z),new THREE.Vector3(b.x,0,b.z))<22&&other.slots.some(s=>s.data));
   if(bot.defendUntil>clock){bot.mode=states.DEFEND;return;}
   if(b.lockedUntil<=clock&&(nearEnemy||hasValuable)&&clock-(bot.lastLock||-100)>16){bot.mode=states.LOCK;return;}
   const banked=b.slots.some(slot=>slot.data&&slot.bank>12);
@@ -806,7 +806,7 @@ const EffectPool=(()=>{
  function update(dt){for(const p of items){if(p.life<=0)continue;p.life-=dt;p.mesh.position.addScaledVector(p.velocity,dt);p.velocity.y-=3.2*dt;p.mesh.material.opacity=Math.max(0,p.life);if(p.life<=0)p.mesh.visible=false;}}
  return {burst,update};
 })();
-function updateWorld(dt){function updateWorld(dt){energyRing.rotation.z+=dt*1.25;vendor.position.y=1.2+Math.sin(clock*2.2)*.06;for(const child of shopGroup.children){if(child.userData.shopSpin)child.rotation.y+=dt*1.2;}for(const base of bases){for(const slot of base.slots){const model=slot.group;if(model){AnimationSystem.updateBrainrot(model,dt,clock);for(const prop of model.userData.spinProps||[])prop.rotation.z+=dt*14;}}}
+function updateWorld(dt){energyRing.rotation.z+=dt*1.25;vendor.position.y=1.2+Math.sin(clock*2.2)*.06;for(const child of shopGroup.children){if(child.userData.shopSpin)child.rotation.y+=dt*1.2;}for(const base of bases){for(const slot of base.slots){const model=slot.group;if(model){AnimationSystem.updateBrainrot(model,dt,clock);for(const prop of model.userData.spinProps||[])prop.rotation.z+=dt*14;}}}
 for(const cloud of skyClouds){cloud.position.x+=dt*.32;if(cloud.position.x>150)cloud.position.x=-150;}for(const actor of [player.group,...bots.map(b=>b.group)]){
  const isPlayer=actor===player.group,bot=bots.find(b=>b.group===actor);
  const speed=isPlayer?Math.hypot(player.moveVelocity.x,player.moveVelocity.z):(actor.userData.moving?3.8:0);
