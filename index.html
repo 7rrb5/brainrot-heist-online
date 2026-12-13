@@ -221,21 +221,119 @@ const fuseGroup=new THREE.Group();fuseGroup.position.set(18,0,0);scene.add(fuseG
 // ---------- Character and Brainrot models ----------
 const skin=mat(0xffc58a),shirt=mat(0x2389ef),pants=mat(0x243a62),white=mat(0xf5f7ff),black=mat(0x151a22),eye=mat(0x12151b),gold=mat(0xffd447,.42,{metalness:.3,emissive:0x6a4200,emissiveIntensity:.3});
 function makeHumanoid(color=0x2389ef){
- const g=new THREE.Group(),shirtMat=mat(color,.52),skinMat=mat(0xf5cba7,.66),pantsMat=mat(0x263238,.7),shoeMat=mat(0x202b36,.38,{metalness:.12});
- const rounded=(w,h,d,r=.12)=>{const sh=new THREE.Shape();const x=w/2-r,y=h/2-r;sh.moveTo(-x,-h/2);sh.lineTo(x,-h/2);sh.quadraticCurveTo(w/2,-h/2,w/2,-y);sh.lineTo(w/2,y);sh.quadraticCurveTo(w/2,h/2,x,h/2);sh.lineTo(-x,h/2);sh.quadraticCurveTo(-w/2,h/2,-w/2,y);sh.lineTo(-w/2,-y);sh.quadraticCurveTo(-w/2,-h/2,-x,-h/2);const geo=new THREE.ExtrudeGeometry(sh,{depth:d-2*r,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:r,bevelThickness:r,curveSegments:5});geo.center();geo.computeVertexNormals();return geo;};
+ const g=new THREE.Group(),shirtMat=mat(color,.48),skinMat=mat(0xf5cba7,.62),pantsMat=mat(0x263238,.62),shoeMat=mat(0x202b36,.34,{metalness:.16});
+ const rounded=(w,h,d,r=.12)=>{const sh=new THREE.Shape(),x=w/2-r;sh.moveTo(-x,-h/2);sh.lineTo(x,-h/2);sh.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);sh.lineTo(w/2,h/2-r);sh.quadraticCurveTo(w/2,h/2,x,h/2);sh.lineTo(-x,h/2);sh.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);sh.lineTo(-w/2,-h/2+r);sh.quadraticCurveTo(-w/2,-h/2,-x,-h/2);const geo=new THREE.ExtrudeGeometry(sh,{depth:d-2*r,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:r,bevelThickness:r,curveSegments:6});geo.center();geo.computeVertexNormals();return geo;};
  const round=(w,h,d,m)=>{const mesh=new THREE.Mesh(rounded(w,h,d,.1),m);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;};
- const torso=round(2,2,1,shirtMat);torso.position.set(0,3,0);g.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),skinMat);head.scale.set(1,1,.98);head.position.set(0,4.58,0);head.castShadow=true;g.add(head);
- const faceCanvas=document.createElement('canvas');faceCanvas.width=256;faceCanvas.height=256;const fc=faceCanvas.getContext('2d');fc.clearRect(0,0,256,256);fc.fillStyle='#17202a';fc.beginPath();fc.ellipse(91,112,13,22,0,0,Math.PI*2);fc.ellipse(165,112,13,22,0,0,Math.PI*2);fc.fill();fc.fillStyle='#fff';fc.beginPath();fc.arc(96,105,5,0,Math.PI*2);fc.arc(170,105,5,0,Math.PI*2);fc.fill();fc.strokeStyle='#6a342d';fc.lineWidth=7;fc.lineCap='round';fc.beginPath();fc.arc(128,140,34,.15,Math.PI-.15);fc.stroke();const faceTex=new THREE.CanvasTexture(faceCanvas);faceTex.colorSpace=THREE.SRGBColorSpace;const faceDecal=new THREE.Mesh(new THREE.PlaneGeometry(.72,.52),new THREE.MeshBasicMaterial({map:faceTex,transparent:true,depthWrite:false}));faceDecal.position.set(0,4.55,.59);g.add(faceDecal);
- const limb=(w,h,d,m)=>{const p=new THREE.Group(),mesh=round(w,h,d,m);mesh.position.y=-h/2;p.add(mesh);return p;};
- const leftArm=limb(.95,2,.95,skinMat),rightArm=limb(.95,2,.95,skinMat);leftArm.position.set(-1.48,3.95,0);rightArm.position.set(1.48,3.95,0);g.add(leftArm,rightArm);
- const leftLeg=limb(.95,2,.95,pantsMat),rightLeg=limb(.95,2,.95,pantsMat);leftLeg.position.set(-.52,2,0);rightLeg.position.set(.52,2,0);g.add(leftLeg,rightLeg);
- const shoeL=round(1,.35,1.15,shoeMat),shoeR=round(1,.35,1.15,shoeMat);shoeL.position.set(0,-1.82,.12);shoeR.position.set(0,-1.82,.12);leftLeg.add(shoeL);rightLeg.add(shoeR);
- // Shirt seam, collar and a subtle front badge add shape without changing the classic R6 silhouette.
- const collar=new THREE.Mesh(new THREE.TorusGeometry(.32,.075,8,24),mat(0xe9f4fb,.4));collar.position.set(0,3.87,.42);collar.rotation.x=Math.PI/2;g.add(collar);
- const emblem=new THREE.Mesh(new THREE.CircleGeometry(.16,20),mat(0xffd96a,.35,{metalness:.25,emissive:0x704400,emissiveIntensity:.12}));emblem.position.set(.42,3.25,.515);g.add(emblem);
- g.userData.rig={leftArm,rightArm,leftLeg,rightLeg,head,faceDecal,torso,phase:Math.random()*6,shoeL,shoeR};return g;
+ const torso=round(1.95,1.95,1,shirtMat);torso.position.set(0,3,0);g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.575,28,20),skinMat);head.scale.set(1,1,.98);head.position.set(0,4.58,0);head.castShadow=true;head.receiveShadow=true;g.add(head);
+ const faceCanvas=document.createElement('canvas');faceCanvas.width=256;faceCanvas.height=256;const fc=faceCanvas.getContext('2d');fc.clearRect(0,0,256,256);fc.fillStyle='#17202a';fc.beginPath();fc.ellipse(91,110,13,22,0,0,Math.PI*2);fc.ellipse(165,110,13,22,0,0,Math.PI*2);fc.fill();fc.fillStyle='#fff';fc.beginPath();fc.arc(96,103,5,0,Math.PI*2);fc.arc(170,103,5,0,Math.PI*2);fc.fill();fc.strokeStyle='#6a342d';fc.lineWidth=7;fc.lineCap='round';fc.beginPath();fc.arc(128,139,34,.15,Math.PI-.15);fc.stroke();
+ const faceTex=new THREE.CanvasTexture(faceCanvas);faceTex.colorSpace=THREE.SRGBColorSpace;const faceDecal=new THREE.Mesh(new THREE.PlaneGeometry(.72,.52),new THREE.MeshBasicMaterial({map:faceTex,transparent:true,depthWrite:false}));faceDecal.position.set(0,4.55,.575);g.add(faceDecal);
+ const segment=(w,h,d,m)=>{const mesh=round(w,h,d,m);mesh.position.y=-h/2;return mesh;};
+ function makeArm(side){const shoulder=new THREE.Group();shoulder.position.set(side*1.18,3.92,0);shoulder.add(segment(.84,1,.84,skinMat));const elbow=new THREE.Group();elbow.position.y=-.98;shoulder.add(elbow);elbow.add(segment(.84,1,.84,skinMat));const palm=new THREE.Mesh(new THREE.SphereGeometry(.25,14,10),skinMat);palm.scale.set(1,.78,.9);palm.position.set(0,-1.03,.05);elbow.add(palm);g.add(shoulder);return {shoulder,elbow};}
+ function makeLeg(side){const hip=new THREE.Group();hip.position.set(side*.52,2,0);hip.add(segment(.9,1,.9,pantsMat));const knee=new THREE.Group();knee.position.y=-.98;hip.add(knee);knee.add(segment(.9,1,.9,pantsMat));const shoe=round(.98,.3,1.12,shoeMat);shoe.position.set(0,-.91,.13);knee.add(shoe);box(knee,1,.075,1.14,mat(0xe6edf3,.45),0,-1.06,.13,false);g.add(hip);return {hip,knee};}
+ const LArm=makeArm(-1),RArm=makeArm(1),LLeg=makeLeg(-1),RLeg=makeLeg(1);
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(.31,.065,8,24),mat(0xe9f4fb,.36));collar.position.set(0,3.88,.42);collar.rotation.x=Math.PI/2;g.add(collar);
+ const emblem=new THREE.Mesh(new THREE.CircleGeometry(.15,20),mat(0xffd96a,.3,{metalness:.25,emissive:0x704400,emissiveIntensity:.12}));emblem.position.set(.42,3.28,.515);g.add(emblem);
+ g.userData.rig={leftArm:LArm.shoulder,rightArm:RArm.shoulder,leftElbow:LArm.elbow,rightElbow:RArm.elbow,leftLeg:LLeg.hip,rightLeg:RLeg.hip,leftKnee:LLeg.knee,rightKnee:RLeg.knee,head,faceDecal,torso,phase:Math.random()*6};
+ return g;
 }
+
+// Procedural Brainrot factory: isolated per-kind builders, signature geometry, motion tracks and soft shadows.
+const BrainrotFactory=(()=>{
+ const bc=document.createElement('canvas');bc.width=bc.height=128;const cx=bc.getContext('2d'),grad=cx.createRadialGradient(64,64,3,64,64,62);grad.addColorStop(0,'rgba(0,0,0,.4)');grad.addColorStop(.5,'rgba(0,0,0,.15)');grad.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=grad;cx.fillRect(0,0,128,128);const blobTexture=new THREE.CanvasTexture(bc);
+ const curve=(root,pts,r,m)=>{const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])));const mesh=new THREE.Mesh(new THREE.TubeGeometry(path,24,r,8,false),m);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;};
+ const eyes=(root,x,y,z,spacing=.22,size=.13)=>{for(const side of [-1,1]){sphere(root,size,mat(0xffffff,.12),x+side*spacing,y,z,[.9,1,.62]);sphere(root,size*.52,mat(0x10151d,.1),x+side*spacing,y,z+size*.55);sphere(root,size*.18,mat(0xffffff,.08,{emissive:0xffffff,emissiveIntensity:.2}),x+side*spacing-size*.13,y+size*.28,z+size*.66);}};
+ const track=(root,obj,axis,speed,amp)=>{root.userData.factoryMotion??=[];root.userData.factoryMotion.push({obj,axis,speed,amp,base:obj.rotation[axis],phase:Math.random()*6.28});};
+ const shiny=c=>mat(c,.22,{metalness:.12});
+ function decorate(root,def){
+  const soft=(c,r=.52)=>mat(c,r);
+  switch(def.kind){
+   case 'noob':{
+    const crust=soft(0x98502b,.63),cheese=soft(0xffd74c,.36),sauce=soft(0xc52c31,.4);
+    curve(root,[[-.66,2.76,.52],[-.4,2.62,.67],[0,2.58,.69],[.4,2.62,.67],[.66,2.76,.52]],.11,crust);
+    for(let i=0;i<3;i++){const drip=curve(root,[[-.36+i*.36,2.85,.57],[-.32+i*.36,2.62,.68],[-.28+i*.36,2.46,.62]],.055,cheese);track(root,drip,'z',1.4,.035);}
+    for(let i=0;i<4;i++)sphere(root,.12,sauce,-.42+(i%2)*.3,2.98+Math.floor(i/2)*.17,.68,[1,1,.32]);
+    eyes(root,0,3.22,.76,.2,.14);sphere(root,.08,soft(0x4dab58),-.63,2.72,.42);sphere(root,.08,soft(0x4dab58),.63,2.72,.42);break;
+   }
+   case 'cactus':{
+    const earMat=soft(0x38b96a,.65);for(const side of [-1,1]){const ear=new THREE.Group();ear.position.set(side*.58,2.68,.03);sphere(ear,.48,earMat,side*.12,0,0,[1.25,.82,.32]);root.add(ear);track(root,ear,'z',2.2,.13*side);}
+    curve(root,[[0,2.75,.54],[.12,2.48,.78],[.19,2.19,.92],[.13,1.94,1]],.16,soft(0x238c54,.7));
+    for(let i=0;i<20;i++){const a=i*Math.PI/10;sphere(root,.035,soft(0xf1f5d1),Math.cos(a)*.48,1.25+(i%5)*.3,Math.sin(a)*.38);}
+    for(const side of [-1,1]){const sandal=box(root,.62,.14,.88,soft(0x885333,.72),side*.4,.17,.32);box(root,.12,.15,.95,soft(0x342a24,.75),side*.4,.24,.32,false);}break;
+   }
+   case 'cheese':{
+    const pink=soft(0xf39caa,.52);for(const side of [-1,1]){sphere(root,.28,pink,side*.7,2.47,.12,[1,.95,.5]);sphere(root,.16,soft(0xffd2d7),side*.7,2.49,.35,[1,.95,.3]);}
+    curve(root,[[.58,.42,-.05],[.94,.2,-.2],[1.28,.44,-.28],[1.46,.85,-.18]],.055,soft(0x98623c,.75));
+    for(const side of [-1,1])curve(root,[[side*.1,2.08,.89],[side*.36,2.0,1.02],[side*.58,2.04,.99]],.018,soft(0xf4d6c8));
+    eyes(root,0,2.49,.94,.2,.12);break;
+   }
+   case 'log':{
+    const wood=soft(0x6e462b,.78),dark=soft(0x4b3022,.9);for(let i=0;i<7;i++){const y=.55+i*.29;curve(root,[[-.58,y,0],[-.42,y+.04,.38],[0,y-.02,.62],[.42,y+.04,.38],[.58,y,0]],.018,i%2?wood:dark);}
+    for(const x of [-.28,.28]){const knot=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,7,18),dark);knot.position.set(x,1.72,.62);root.add(knot);}
+    const bat=new THREE.Group();bat.position.set(1.12,1.72,.05);bat.rotation.z=-.38;root.add(bat);cylinder(bat,.09,.17,1.38,wood,0,.55,0,12);cylinder(bat,.11,.11,.25,dark,0,-.12,0,12);track(root,bat,'z',3.2,.42);eyes(root,0,2.0,.61,.24,.15);break;
+   }
+   case 'frog':{
+    const tire=soft(0x20252d,.36);for(let i=0;i<20;i++){const a=i*Math.PI*2/20;const tread=box(root,.18,.12,.1,tire,Math.cos(a)*1.2,1.05,Math.sin(a)*1.2,false);tread.rotation.y=-a;}
+    const hand=soft(0x47c65c,.55);for(const side of [-1,1]){sphere(root,.2,hand,side*.86,1.8,.2,[1.3,.55,.8]);curve(root,[[side*.82,1.83,.22],[side*1.08,2.08,.38],[side*1.28,2.06,.3]],.07,hand);}
+    eyes(root,0,2.78,.55,.42,.17);break;
+   }
+   case 'coffee':{
+    const foam=soft(0xc48a5b,.7),ninja=mat(0xb72f44,.42,{emissive:0x35050b,emissiveIntensity:.18});const crema=new THREE.Mesh(new THREE.TorusGeometry(.31,.045,8,28),foam);crema.position.set(0,2.55,.18);crema.rotation.x=Math.PI/2;root.add(crema);
+    curve(root,[[-.5,2.78,-.08],[-.95,3.05,-.3],[-1.42,2.9,-.48],[-1.78,3.16,-.62]],.12,ninja);
+    for(const side of [-1,1]){const sword=new THREE.Group();sword.position.set(side*.74,1.65,.36);sword.rotation.z=side*.62;root.add(sword);box(sword,.13,.13,1.55,shiny(0xd9e5ef),0,.82,0);box(sword,.5,.08,.13,shiny(0xc89c54),0,.17,0);cylinder(sword,.075,.075,.42,soft(0x4a3026),0,-.13,0,8);track(root,sword,'z',2.3,.06*side);}
+    eyes(root,0,2.25,.72,.19,.12);break;
+   }
+   case 'tree':{
+    const leaf=soft(0x329b4a,.72),bark=soft(0x70482b,.9);for(let i=0;i<15;i++){const a=i*Math.PI*2/15;const bud=sphere(root,.25,leaf,Math.cos(a)*.83,2.85+(i%4)*.17,Math.sin(a)*.68,[1,1.15,.9]);track(root,bud,'z',1.2,.05);}
+    for(const side of [-1,1]){curve(root,[[0,.62,0],[side*.4,.34,.2],[side*.72,.17,.24]],.13,bark);sphere(root,.36,bark,side*.6,.2,.22,[1.4,.45,1.2]);}break;
+   }
+   case 'banana':{
+    const peel=soft(0xffd22d,.38),inside=soft(0xf7e5ac,.55);for(let i=0;i<4;i++){const a=i*Math.PI/2;const petal=new THREE.Group();petal.position.set(Math.cos(a)*.26,.44,Math.sin(a)*.26);petal.rotation.y=a;root.add(petal);curve(petal,[[0,0,0],[0,.5,.12],[0,1,.28],[0,1.45,.16]],.16,peel);sphere(petal,.17,inside,0,1.38,.15,[1,.28,.8]);track(root,petal,'z',1.5,.04*(i%2?1:-1));}
+    const tail=curve(root,[[.48,2.35,-.22],[.8,2.15,-.55],[1.1,2.32,-.7],[1.22,2.68,-.58]],.06,soft(0x65402e,.8));track(root,tail,'z',2,.1);eyes(root,0,2.67,.93,.2,.12);break;
+   }
+   case 'ballerina':{
+    const tutu=soft(0xffacd6,.48);for(let layer=0;layer<4;layer++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.78+layer*.12,.09,8,32),tutu);ring.position.y=.82+layer*.13;ring.rotation.x=Math.PI/2;root.add(ring);}
+    for(const side of [-1,1]){box(root,.27,.18,.68,soft(0xff82bd,.4),side*.3,.12,.22);const ribbon=curve(root,[[side*.3,.2,.42],[side*.32,.48,.37],[side*.42,.62,.3]],.025,soft(0xffd5eb));track(root,ribbon,'z',2,.08);}
+    const pirouette=new THREE.Group();root.add(pirouette);root.userData.pirouette=pirouette;track(root,pirouette,'y',2.2,.1);break;
+   }
+   case 'bomber':{
+    const metal=mat(0x7f929d,.5,{metalness:.38});box(root,1.05,.2,.85,soft(0x2c6738,.72),0,1.78,1.68);
+    for(let i=0;i<7;i++){const tooth=new THREE.Mesh(new THREE.ConeGeometry(.055,.2,5),soft(0xf4f5e9,.26));tooth.position.set(-.42+i*.14,1.88,1.96);tooth.rotation.x=Math.PI;root.add(tooth);}
+    for(const side of [-1,1]){sphere(root,.1,shiny(0xffffff),side*.32,2.61,1.28);sphere(root,.05,shiny(0x151b20),side*.32,2.61,1.36);const fin=new THREE.Mesh(new THREE.ConeGeometry(.28,.72,3),metal);fin.position.set(side*1.25,1.55,-.25);fin.rotation.z=side*-.3;root.add(fin);}eyes(root,0,2.48,1.18,.3,.1);break;
+   }
+   case 'fridge':{
+    const silver=mat(0x9aa7b2,.24,{metalness:.72});for(const side of [-1,1]){box(root,.035,1.65,.04,silver,side*.83,1.55,.56,false);box(root,.09,.72,.08,silver,side*.58,1.65,.62,false);}
+    sphere(root,.44,soft(0xb48150,.74),.25,3.74,-.05,[1.1,.7,1]);const tail=curve(root,[[.3,2.4,-.42],[.65,2.2,-.75],[.9,2.38,-.92]],.07,soft(0x9b7048,.8));track(root,tail,'z',1.6,.14);break;
+   }
+   case 'shark':{
+    const blue=soft(0x247ec8,.4),tailFin=new THREE.Group();tailFin.position.set(0,2.05,-1.45);root.add(tailFin);const fluke=new THREE.Mesh(new THREE.ConeGeometry(.55,1.25,3),blue);fluke.rotation.x=Math.PI/2;tailFin.add(fluke);track(root,tailFin,'y',4,.32);
+    for(const side of [-1,1]){for(let i=0;i<5;i++){const gill=box(root,.035,.36,.035,soft(0x9eddf8,.55),side*.73,2.18-i*.09,.44,false);gill.rotation.z=side*.08;}const fin=new THREE.Mesh(new THREE.ConeGeometry(.25,.75,3),blue);fin.position.set(side*.78,1.92,-.05);fin.rotation.z=side*.9;root.add(fin);}eyes(root,0,2.4,1.12,.42,.13);break;
+   }
+   case 'secret':{
+    const colors=[0xff4a82,0xffc44f,0x69e6a6,0x51cfff,0x9a78ff];for(let i=0;i<5;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.62+i*.14,.045,8,64),mat(colors[i],.2,{emissive:colors[i],emissiveIntensity:1.4}));ring.position.y=2.65+(i%2)*.18;ring.rotation.set(.3+i*.13,0,i*.28);root.add(ring);track(root,ring,'y',.8+i*.2,.75);}
+    for(const side of [-1,1]){const wing=new THREE.Group();wing.position.set(side*.9,2.45,-.1);root.add(wing);const feather=mat(0xd7c8ff,.25,{emissive:0x8a55ff,emissiveIntensity:1,transparent:true,opacity:.78});for(let i=0;i<5;i++)sphere(wing,.28,feather,side*i*.22,.15+i*.12,0,[1.45,.42,.22]);track(root,wing,'z',1.4,.12*side);}
+    const crown=cylinder(root,.68,.82,.32,shiny(0xffd65a),0,3.75,0,8);for(let i=0;i<7;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.1,.42,5),shiny(0xffd65a));spike.position.set(Math.cos(i*Math.PI*2/7)*.58,4.08,Math.sin(i*Math.PI*2/7)*.58);root.add(spike);}break;
+   }
+  }
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.8),new THREE.MeshBasicMaterial({map:blobTexture,transparent:true,depthWrite:false,opacity:.8}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.03;root.add(shadow);
+  root.userData.factoryKind=def.kind;root.userData.factorySpin=def.kind==='ballerina'?1.45:def.kind==='secret'?.28:0;root.userData.floatPhase=Math.random()*6.28;
+ }
+ function update(root,time,dt){for(const m of root.userData.factoryMotion||[])m.obj.rotation[m.axis]=m.base+Math.sin(time*m.speed+m.phase)*m.amp;if(root.userData.factorySpin)root.rotation.y+=dt*root.userData.factorySpin;}
+ function attachShadow(root){const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.8,2.1),new THREE.MeshBasicMaterial({map:blobTexture,transparent:true,depthWrite:false,opacity:.42}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;root.add(shadow);}
+ return {decorate,update,attachShadow};
+})();
+const AnimationSystem={
+ updateCharacter(actor,state,dt,time){
+  const r=actor.userData.rig;if(!r)return;const speed=state.speed||0,phase=time*(4+speed*.8)+r.phase,blend=THREE.MathUtils.clamp(speed/7,0,1),amp=state.sprint?.86:.62,swing=Math.sin(phase)*amp*blend;
+  r.leftLeg.rotation.x=-swing;r.rightLeg.rotation.x=swing;r.leftKnee.rotation.x=Math.max(0,Math.cos(phase))*.68*blend;r.rightKnee.rotation.x=Math.max(0,-Math.cos(phase))*.68*blend;
+  r.leftArm.rotation.x=swing*.78;r.rightArm.rotation.x=-swing*.78;r.leftElbow.rotation.x=blend*(state.sprint?-.5:-.2);r.rightElbow.rotation.x=blend*(state.sprint?-.5:-.2);
+  r.torso.position.y=3+(blend?Math.abs(Math.sin(phase))*.08:Math.sin(time*2.2+r.phase)*.025);r.torso.rotation.x=state.sprint?.14*blend:0;r.head.rotation.z=Math.sin(time*1.25+r.phase)*.025;
+  if(state.airborne){r.leftArm.rotation.x=-1.65;r.rightArm.rotation.x=-1.65;r.leftKnee.rotation.x=.25;r.rightKnee.rotation.x=-.32;}
+  if(state.carrying){r.leftArm.rotation.x=-2.55;r.rightArm.rotation.x=-2.55;r.leftElbow.rotation.x=-.4;r.rightElbow.rotation.x=-.4;}
+  actor.userData.landPulse=Math.max(0,(actor.userData.landPulse||0)-dt);const pulse=actor.userData.landPulse/.12;if(actor.userData.baseScale){const squash=1-.12*pulse;actor.scale.y=actor.userData.baseScale*squash;}
+ },
+ updateBrainrot(root,dt,time){BrainrotFactory.update(root,time,dt);const phase=root.userData.floatPhase||0;if(root.userData.factoryKind!=='ballerina'&&root.userData.factoryKind!=='secret')root.rotation.z=Math.sin(time*1.7+phase)*.018;}
+};
 function makeBrainrot(def){const g=new THREE.Group();g.userData.brainrotKind=def.kind;g.userData.spinProps=[];g.userData.idleOffset=Math.random()*6;const c=rarityColors[def.rarity];const body=mat(def.kind==='noob'?0xffd84d:def.kind==='frog'?0x58cd65:def.kind==='coffee'?0x9c5b35:def.kind==='log'?0x95613a:def.kind==='shark'?0x338fe7:def.kind==='secret'?0x9c63ff:def.kind==='fridge'?0xe8eff4:def.kind==='bomber'?0x678b55:def.kind==='ballerina'?0xff9fcb:def.kind==='banana'?0xffd84d:def.kind==='tree'?0x755037:def.kind==='cactus'?0x3daa65:0xe3bd49);
  const accent=mat(c,.4,{emissive:c,emissiveIntensity:['Mythic','Brainrot God','Secret'].includes(def.rarity)?.48:.12});
  const face=(x=0,y=1.8,z=.5)=>{sphere(g,.12,white,x-.22,y,z,[1,1,.55]);sphere(g,.12,white,x+.22,y,z,[1,1,.55]);sphere(g,.065,eye,x-.22,y,z+.06);sphere(g,.065,eye,x+.22,y,z+.06);sphere(g,.19,mat(0x4b2424),x,y-.28,z,[1,.28,.4]);};
@@ -310,19 +408,20 @@ function makeBrainrot(def){const g=new THREE.Group();g.userData.brainrotKind=def
   const halo=new THREE.Mesh(new THREE.TorusGeometry(1.35,.09,12,64),mat(0xd18cff,.25,{emissive:0xa24cff,emissiveIntensity:2}));halo.position.y=3.25;halo.rotation.x=.4;g.add(halo);
   const crown=cylinder(g,.55,.8,.35,gold,0,3.55,0,8);for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.12,.42,5),gold);spike.position.set(Math.cos(i*Math.PI*2/5)*.48,3.92,Math.sin(i*Math.PI*2/5)*.48);g.add(spike);}
  }
+ BrainrotFactory.decorate(g,def);
  const label=textSprite(def.name+'  ·  '+def.rarity+'  ·  '+fmt(def.rate)+'/s','#ffffff',18);label.scale.set(6.8,1.25,1);label.position.set(0,4.15,0);g.add(label);
  return g;
 }
 
 // ---------- Player, bots, slots ----------
 const player={group:makeHumanoid(teamColors[0]),pos:new THREE.Vector3(-23.5,.8,-66),vel:new THREE.Vector3(),yaw:Math.PI/2,pitch:.3,speed:10,moveVelocity:new THREE.Vector3(),selected:1,gears:new Set([1]),cooldowns:{},invisible:false,stunned:0,facingYaw:Math.PI/2};player.group.scale.setScalar(.80);player.group.userData.baseScale=.80;scene.add(player.group);player.group.position.copy(player.pos);player.group.rotation.y=player.facingYaw;
-const playerBase=bases[0];
+const playerBase=bases[0];BrainrotFactory.attachShadow(player.group);
 function addToSlot(base,def,slotIndex=null){const slot=slotIndex===null?base.slots.find(s=>!s.data):base.slots[slotIndex];if(!slot||slot.data)return false;const g=makeBrainrot(def);g.scale.setScalar(1.34);g.userData.brainrotKind=def.kind;g.position.set(slot.local.x,slot.local.y??1.25,slot.local.z);base.group.add(g);slot.group=g;slot.data=def;slot.bank=0;slot.label.visible=true;return true;}
 function removeSlot(slot){slot.pending=false;if(slot.group){slot.group.parent.remove(slot.group);slot.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});}slot.group=null;slot.data=null;slot.bank=0;}
 function firstEmpty(base){return base.slots.find(s=>!s.data&&!s.pending)}
 
 const bots=[];
-for(let i=1;i<8;i++){const b=bases[i];const bot={base:b,group:makeHumanoid(teamColors[i]),pos:new THREE.Vector3(b.x+(i<4?-5:5),.8,b.z+6),target:null,mode:'idle',timer:8+Math.random()*10,stealTimer:0,carrying:null,stunned:0,freeze:0,coins:b.coins};bot.group.scale.setScalar(.82);bot.group.userData.baseScale=.82;scene.add(bot.group);bot.group.position.copy(bot.pos);b.bot=bot;bots.push(bot);}
+for(let i=1;i<8;i++){const b=bases[i];const bot={base:b,group:makeHumanoid(teamColors[i]),pos:new THREE.Vector3(b.x+(i<4?-5:5),.8,b.z+6),target:null,mode:'idle',timer:8+Math.random()*10,stealTimer:0,carrying:null,stunned:0,freeze:0,coins:b.coins};bot.group.scale.setScalar(.82);bot.group.userData.baseScale=.82;scene.add(bot.group);bot.group.position.copy(bot.pos);BrainrotFactory.attachShadow(bot.group);b.bot=bot;bots.push(bot);}
 // Seed small starter collections for rivals so the bases are alive
 [1,3,0,2,4,1,2].forEach((ix,i)=>{const def=brainrots[ix];addToSlot(bases[i+1],def,0);});
 
