@@ -414,7 +414,7 @@ function tryInteract(){if($('modalWrap').style.display==='grid')return;const p=p
  let nearest=null,nd=5.2;for(const item of conveyorItems){const d=dist2(p,item.group.position);if(d<nd){nd=d;nearest=item;}}
  if(nearest){if(player.cash<nearest.def.cost){toast('Need '+fmt(nearest.def.cost)+' to buy '+nearest.def.name);return;}const s=firstEmpty(playerBase);if(!s){toast('Your base is full! Fuse or rebirth to make room.');return;}player.cash-=nearest.def.cost;s.pending=true;const start=nearest.group.position.clone();const target=playerBase.group.localToWorld(new THREE.Vector3(s.local.x,s.local.y??1.25,s.local.z));conveyorItems.splice(conveyorItems.indexOf(nearest),1);transfers.push({group:nearest.group,def:nearest.def,slot:s,start,target,progress:0});toast('Purchased '+nearest.def.name+' · heading to your base!');sound('cash');return;}
  // steal start / hold is completed in update
- let best=null,bd=4.4;for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const s of b.slots){if(!s.data)continue;const wp=s.group.getWorldPosition(new THREE.Vector3());const d=dist2(p,wp);if(d<bd){bd=d;best={base:b,slot:s};}}}if(best){eHoldTime=0;stealTarget=best;toast('Hold E for 2 seconds to steal '+best.slot.data.name);return;}
+ let best=null,bd=4.4;for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const s of b.slots){if(!s.data)continue;const wp=s.group.getWorldPosition(new THREE.Vector3());const d=dist2(p,wp);if(d<bd&&Math.abs(p.y-wp.y)<3){bd=d;best={base:b,slot:s};}}}if(best){eHoldTime=0;stealTarget=best;toast('Hold E for 2 seconds to steal '+best.slot.data.name);return;}
  // activate nearby lock pads manually, although stepping also triggers
  const near=bases.find(b=>dist2(p,new THREE.Vector3(b.x+(b.x<0?9:-9),b.z))<3.4&&b.id===0);if(near)activateLock(near);
 }
@@ -463,7 +463,7 @@ function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let 
   const nextInside=next.x>minX&&next.x<maxX&&next.z>minZ&&next.z<maxZ;
   const enteringDoor=b.x<0?(player.pos.x>=maxX&&next.x<maxX):(player.pos.x<=minX&&next.x>minX);
   const leavingDoor=b.x<0?(player.pos.x<maxX&&next.x>=maxX):(player.pos.x>minX&&next.x<=minX);
-  const atDoor=Math.abs(next.z-b.z)<5.0&&b.lockedUntil<=clock;
+  const atDoor=Math.abs(next.z-b.z)<5.0&&(b.id===0||b.lockedUntil<=clock);
   if(!wasInside&&nextInside&&(!enteringDoor||!atDoor)){next.copy(player.pos);}
   else if(wasInside&&nextInside&&(next.z<=minZ||next.z>=maxZ||(b.x<0?next.x<=minX:next.x>=maxX))){next.copy(player.pos);}
   else if(wasInside&&!nextInside&&(!leavingDoor||!atDoor)){next.copy(player.pos);}
@@ -479,18 +479,18 @@ function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let 
  player.group.position.set(player.pos.x,player.pos.y,player.pos.z);
  if(move.lengthSq()>.002){const faceYaw=Math.atan2(move.x,move.z);const targetQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),faceYaw);player.group.quaternion.slerp(targetQ,1-Math.exp(-13*dt));player.facingYaw=faceYaw;}
 }
-function updatePrompt(){const p=player.pos;let prompt='';if(dist2(p,shopGroup.position)<9)prompt='[E] OPEN GEAR SHOP';else if(dist2(p,fuseGroup.position)<7)prompt='[E] FUSE BRAINROTS';else{let best=null,bd=5.2;for(const item of conveyorItems){const d=dist2(p,item.group.position);if(d<bd){bd=d;best=item;}}if(best)prompt=`[E] BUY ${best.def.name} · ${fmt(best.def.cost)}`;else if(stealTarget&&eHeld)prompt='HOLD E · STEALING…';else{for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const s of b.slots){if(!s.data)continue;const wp=s.group.getWorldPosition(new THREE.Vector3());const d=dist2(p,wp);if(d<4.4){prompt=`[E] HOLD TO STEAL ${s.data.name}`;break;}}if(prompt)break;}}}
+function updatePrompt(){const p=player.pos;let prompt='';if(dist2(p,shopGroup.position)<9)prompt='[E] OPEN GEAR SHOP';else if(dist2(p,fuseGroup.position)<7)prompt='[E] FUSE BRAINROTS';else{let best=null,bd=5.2;for(const item of conveyorItems){const d=dist2(p,item.group.position);if(d<bd){bd=d;best=item;}}if(best)prompt=`[E] BUY ${best.def.name} · ${fmt(best.def.cost)}`;else if(stealTarget&&eHeld)prompt='HOLD E · STEALING…';else{for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const s of b.slots){if(!s.data)continue;const wp=s.group.getWorldPosition(new THREE.Vector3());const d=dist2(p,wp);if(d<4.4&&Math.abs(p.y-wp.y)<3){prompt=`[E] HOLD TO STEAL ${s.data.name}`;break;}}if(prompt)break;}}}
  $('prompt').textContent=prompt;$('prompt').style.display=prompt?'block':'none';const ib=$('interactBtn');if(ib){ib.style.display=prompt?'block':'none';ib.textContent=prompt.includes('STEAL')?'STEAL':prompt.includes('BUY')?'BUY':prompt.includes('FUSE')?'FUSE':prompt.includes('SHOP')?'SHOP':'E';}}
 function updateSteal(dt){
  const panel=$('stealProgress'),fill=$('stealFill'),label=$('stealText');
  if(!eHeld||player.carrying){panel.style.display='none';fill.style.width='0%';if(!eHeld){eHoldTime=0;stealTarget=null;}return;}
  if(!stealTarget){
   let best=null,bd=4.4;
-  for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const slot of b.slots){if(!slot.data||!slot.group)continue;const wp=slot.group.getWorldPosition(new THREE.Vector3()),d=dist2(player.pos,wp);if(d<bd){bd=d;best={base:b,slot};}}}
+  for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const slot of b.slots){if(!slot.data||!slot.group)continue;const wp=slot.group.getWorldPosition(new THREE.Vector3()),d=dist2(player.pos,wp);if(d<bd&&Math.abs(player.pos.y-wp.y)<3){bd=d;best={base:b,slot};}}}
   if(best){stealTarget=best;eHoldTime=0;}else{panel.style.display='none';return;}
  }
  const {base,slot}=stealTarget,wp=slot.group?.getWorldPosition(new THREE.Vector3());
- if(!wp||!slot.data||base.lockedUntil>clock||dist2(player.pos,wp)>4.8){panel.style.display='none';fill.style.width='0%';stealTarget=null;eHoldTime=0;return;}
+ if(!wp||!slot.data||base.lockedUntil>clock||dist2(player.pos,wp)>4.8||Math.abs(player.pos.y-wp.y)>3){panel.style.display='none';fill.style.width='0%';stealTarget=null;eHoldTime=0;return;}
  label.textContent='STEALING · '+slot.data.name.toUpperCase();
  panel.style.display='block';eHoldTime=Math.min(2,eHoldTime+dt);fill.style.width=(eHoldTime/2*100).toFixed(1)+'%';
  if(eHoldTime>=2){completeSteal();eHoldTime=0;panel.style.display='none';fill.style.width='0%';}
@@ -523,7 +523,7 @@ function updateCamera(dt){
  try{
   cameraRay.set(cameraTarget,offset.clone().normalize());cameraRay.far=Math.max(0,offset.length());
   const hits=cameraRay.intersectObjects(cameraBlockers,false);
-  if(hits.length)safeDistance=Math.max(4.5,hits[0].distance-.75);
+  if(hits.length)safeDistance=Math.max(1.7,hits[0].distance-.55);
  }catch(err){console.warn('Camera collision fallback:',err);}
  offset.setLength(safeDistance);
  const desired=cameraTarget.clone().add(offset);desired.y=Math.max(1.05,desired.y);
