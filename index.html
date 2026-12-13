@@ -97,7 +97,7 @@ const fmt=n=>{if(n>=1e9)return '$'+(n/1e9).toFixed(2).replace(/\.00$/,'')+'B';if
 // ---------- Three.js scene ----------
 const initialPrefs=(()=>{try{return JSON.parse(localStorage.getItem('bh3d_prefs')||'{}')}catch{return {}}})();let gameStarted=false,cameraSensitivity=Number(initialPrefs.sensitivity)||1,masterVolume=Number.isFinite(initialPrefs.volume)?initialPrefs.volume:.65,autoCollect=initialPrefs.autoCollect!==false;const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed4f5);scene.fog=new THREE.FogExp2(0x9bdcf7,.0018);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);let camDistance=10,zoomTarget=10;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('game').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('game').appendChild(renderer.domElement);renderer.domElement.style.touchAction='none';
 scene.add(new THREE.HemisphereLight(0x87ceeb,0x3e7b3e,.85));scene.add(new THREE.AmbientLight(0xffffff,.35));
 const sun=new THREE.DirectionalLight(0xfff9e6,2.3);sun.position.set(55,95,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-128;sun.shadow.camera.right=128;sun.shadow.camera.top=128;sun.shadow.camera.bottom=-128;sun.shadow.bias=-.0005;scene.add(sun);
 const cameraBlockers=[];
@@ -885,9 +885,13 @@ function updateUI(){ $('cash').textContent=fmt(player.cash);$('income').textCont
 
 
 // Mobile joystick and action controls.
-const joy=$('joyBase'),knob=$('joyKnob');let joyPointer=null;
+const joy=$('joyBase'),knob=$('joyKnob');let joyPointer=null;if(joy)joy.style.display='none';
 if(joy){joy.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);moveJoy(e);});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)moveJoy(e);});const endJoy=e=>{if(e.pointerId!==joyPointer)return;joyPointer=null;mobileMove.x=mobileMove.y=0;knob.style.transform='translate(0,0)';};joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);}
 function moveJoy(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=34,k=Math.min(1,max/(len||1));mobileMove.x=dx*k/max;mobileMove.y=-dy*k/max;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;}
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||joyPointer!==null||e.clientX>innerWidth*.44||e.clientY<innerHeight*.48)return;joyPointer=e.pointerId;joy.style.display='block';joy.style.left=THREE.MathUtils.clamp(e.clientX-58,4,innerWidth-120)+'px';joy.style.top=THREE.MathUtils.clamp(e.clientY-58,4,innerHeight-120)+'px';joy.style.right='auto';joy.style.bottom='auto';try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}moveJoy(e);});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)moveJoy(e);});
+const finishDynamicJoy=e=>{if(e.pointerId!==joyPointer)return;joyPointer=null;mobileMove.x=mobileMove.y=0;knob.style.transform='translate(0,0)';joy.style.display='none';};
+renderer.domElement.addEventListener('pointerup',finishDynamicJoy);renderer.domElement.addEventListener('pointercancel',finishDynamicJoy);
 $('jumpBtn')?.addEventListener('pointerdown',e=>{e.preventDefault();jumpPressed=true;});
 $('hitBtn')?.addEventListener('pointerdown',e=>{e.preventDefault();useGear();});
 const interactButton=$('interactBtn');
@@ -921,10 +925,12 @@ function animate(now){
 
 $('playerNameInput').value=initialPrefs.name||'PLAYER';$('baseColorInput').value=initialPrefs.color||'#228fff';$('graphicsInput').value=initialPrefs.graphics||'high';$('cameraSensitivity').value=String(cameraSensitivity);$('volumeLevel').value=String(masterVolume);$('autoCollect').checked=autoCollect;
 const savePrefs=()=>{try{localStorage.setItem('bh3d_prefs',JSON.stringify({name:$('playerNameInput').value.trim().slice(0,16)||'PLAYER',color:$('baseColorInput').value,graphics:$('graphicsInput').value,sensitivity:cameraSensitivity,volume:masterVolume,autoCollect}));}catch{}};
+function applyGraphicsPreset(level){const cap=level==='low'?1:level==='medium'?1.35:2;renderer.setPixelRatio(Math.min(devicePixelRatio,cap,innerWidth<700?1.35:2));renderer.shadowMap.enabled=level!=='low';sun.castShadow=level!=='low';sun.shadow.mapSize.set(level==='high'?2048:1024,level==='high'?2048:1024);sun.shadow.needsUpdate=true;renderer.setSize(innerWidth,innerHeight);}
+applyGraphicsPreset($('graphicsInput').value||'high');
 $('settingsBtn').addEventListener('click',()=>{$('settingsPanel').style.display=$('settingsPanel').style.display==='block'?'none':'block';});
 $('settingsClose').addEventListener('click',()=>{$('settingsPanel').style.display='none';savePrefs();toast('Settings saved');});
-$('cameraSensitivity').addEventListener('input',e=>cameraSensitivity=Number(e.target.value));$('volumeLevel').addEventListener('input',e=>masterVolume=Number(e.target.value));$('autoCollect').addEventListener('change',e=>autoCollect=e.target.checked);
-$('startGame').addEventListener('click',()=>{const name=$('playerNameInput').value.trim().slice(0,16)||'PLAYER',color=$('baseColorInput').value;baseNames[0]=name.toUpperCase();teamColors[0]=new THREE.Color(color).getHex();wallMats[0].color.setHex(teamColors[0]);player.group.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0x228fff)o.material.color.setHex(teamColors[0]);});if(playerBase.sign)setSpriteText(playerBase.sign,name.toUpperCase()+' · '+fmt(playerBase.income||0)+'/s','#ffffff',18);savePrefs();$('lobby').style.display='none';document.body.classList.add('playing');gameStarted=true;toast('Welcome '+name+'! Your base is ready.');gameClock.getDelta();});
+$('cameraSensitivity').addEventListener('input',e=>cameraSensitivity=Number(e.target.value));$('volumeLevel').addEventListener('input',e=>masterVolume=Number(e.target.value));$('autoCollect').addEventListener('change',e=>autoCollect=e.target.checked);$('graphicsInput').addEventListener('change',e=>applyGraphicsPreset(e.target.value));
+$('startGame').addEventListener('click',()=>{const name=$('playerNameInput').value.trim().slice(0,16)||'PLAYER',color=$('baseColorInput').value;baseNames[0]=name.toUpperCase();teamColors[0]=new THREE.Color(color).getHex();wallMats[0].color.setHex(teamColors[0]);player.group.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0x228fff)o.material.color.setHex(teamColors[0]);});if(playerBase.sign)setSpriteText(playerBase.sign,name.toUpperCase()+' · '+fmt(playerBase.income||0)+'/s','#ffffff',18);savePrefs();applyGraphicsPreset($('graphicsInput').value);$('lobby').style.display='none';document.body.classList.add('playing');gameStarted=true;toast('Welcome '+name+'! Your base is ready.');gameClock.getDelta();});
 
 requestAnimationFrame(animate);
 
@@ -933,7 +939,7 @@ const shopMark=textSprite('[E] GEAR SHOP','#ffe17a',18);shopMark.scale.set(3.8,.
 const spawnGlow=new THREE.PointLight(0x4fcfff,3,22);spawnGlow.position.set(0,5,-96);scene.add(spawnGlow);const exitGlow=new THREE.PointLight(0xc86cff,3,22);exitGlow.position.set(0,5,96);scene.add(exitGlow);
 
 // Responsive rendering and start hint
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyGraphicsPreset($('graphicsInput')?.value||'high');});
 toast('Welcome! Head toward the red carpet and buy your first Brainrot.');
 </script>
 </body>
