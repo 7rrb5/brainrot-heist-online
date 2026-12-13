@@ -421,7 +421,7 @@ function removeSlot(slot){slot.pending=false;if(slot.group){slot.group.parent.re
 function firstEmpty(base){return base.slots.find(s=>!s.data&&!s.pending)}
 
 const bots=[];
-for(let i=1;i<8;i++){const b=bases[i];const bot={base:b,group:makeHumanoid(teamColors[i]),pos:new THREE.Vector3(b.x+(i<4?-5:5),.8,b.z+6),target:null,mode:'idle',timer:8+Math.random()*10,stealTimer:0,carrying:null,stunned:0,freeze:0,coins:b.coins};bot.group.scale.setScalar(.82);bot.group.userData.baseScale=.82;scene.add(bot.group);bot.group.position.copy(bot.pos);BrainrotFactory.attachShadow(bot.group);b.bot=bot;bots.push(bot);}
+for(let i=1;i<8;i++){const b=bases[i];const bot={base:b,group:makeHumanoid(teamColors[i]),pos:new THREE.Vector3(b.x+(i<4?-5:5),.8,b.z+6),target:null,raid:null,mode:'PATROL_CENTER',timer:2+Math.random()*4,stealTimer:0,carrying:null,stunned:0,freeze:0,coins:b.coins,velocity:new THREE.Vector3(),thinkTimer:2+Math.random()*2,lastCollect:0,lastRaid:0,defendUntil:0,gearLevel:1};bot.group.scale.setScalar(.82);bot.group.userData.baseScale=.82;scene.add(bot.group);bot.group.position.copy(bot.pos);BrainrotFactory.attachShadow(bot.group);b.bot=bot;bots.push(bot);}
 // Seed small starter collections for rivals so the bases are alive
 [1,3,0,2,4,1,2].forEach((ix,i)=>{const def=brainrots[ix];addToSlot(bases[i+1],def,0);});
 
@@ -480,7 +480,7 @@ function fuseUI(){
 // ---------- Economy and rebirth ----------
 player.cash=1000;player.mult=1;player.rebirth=0;let globalIncome=0;
 function rebirthCost(){return Math.round(100000*Math.pow(3.1,playerBase.rebirth));}
-function addSecondFloor(base){
+function addSecondFloor(base,quiet=false){
  if(base.level2)return;base.level2=true;
  // Reinforced upper deck, glazed guardrails and a transparent viewing balcony.
  box(base.group,24,.65,26,mat(0xffffff,.48,{map:tileTex,metalness:.08}),0,7.25,0,false);
@@ -510,7 +510,7 @@ function addSecondFloor(base){
    base.slots.push({index:base.slots.length,group:null,data:null,bank:0,ped,ring:null,collect,label:cs,local:{x:sx,z:sz,y:8.55},upper:true,lastBill:0});
  }
  const balcony=new THREE.Mesh(new THREE.BoxGeometry(.16,1.45,18),glass);balcony.position.set(11.7,8.35,0);base.group.add(balcony);
- toast('SECOND FLOOR UNLOCKED · 6 EXTRA SLOTS · STAIRS / LIFT');
+ if(!quiet)toast('SECOND FLOOR UNLOCKED · 6 EXTRA SLOTS · STAIRS / LIFT');
 }
 $('rebirthBtn').onclick=()=>{const need=rebirthCost();if(player.cash<need){toast('Need '+fmt(need)+' to rebirth.');return;}player.cash=0;playerBase.slots.forEach(removeSlot);playerBase.rebirth++;playerBase.mult*=playerBase.rebirth===1?1.5:playerBase.rebirth===2?1.33:1.5;player.mult=playerBase.mult;player.gears.add(1);if(playerBase.rebirth>=1)player.gears.add(2);if(playerBase.rebirth>=3)player.gears.add(5);playerBase.group.position.y=0;if(playerBase.rebirth===1)addSecondFloor(playerBase);else toast('REBIRTH! Permanent income multiplier increased.');renderHotbar();saveGameState();};
 const SAVE_KEY='brainrot-heist-3d-save-v3';
@@ -564,7 +564,7 @@ function tryInteract(){if($('modalWrap').style.display==='grid')return;const p=p
 }
 let stealTarget=null;
 function activateLock(base){if(base.lockedUntil>clock)return;base.lockedUntil=clock+60+base.rebirth*8;base.barrier.visible=true;base.timer.visible=true;base.barrier.material.color.set(teamColors[base.id]);base.barrier.material.emissive.set(teamColors[base.id]);for(const l of base.laserLines)l.visible=true;sound('laser');toast('BASE LOCKED FOR '+(60+base.rebirth*8)+' SECONDS');}
-function completeSteal(){if(!stealTarget||player.carrying)return;const {base,slot}=stealTarget;if(!slot.data||base.lockedUntil>clock){stealTarget=null;return;}const def=slot.data;removeSlot(slot);player.carrying={def,owner:base,slotIndex:slot.index};if(base.bot){base.bot.mode='intercept';base.bot.target=null;}const carried=makeBrainrot(def);carried.scale.setScalar(.56);carried.position.set(0,5.05,0);player.group.add(carried);player.carryGroup=carried;stealTarget=null;toast('STOLEN! Get back to your HOME PAD!');sound('alarm');}
+function completeSteal(){if(!stealTarget||player.carrying)return;const {base,slot}=stealTarget;if(!slot.data||base.lockedUntil>clock){stealTarget=null;return;}const def=slot.data;removeSlot(slot);player.carrying={def,owner:base,slotIndex:slot.index};if(base.bot){base.bot.mode=BotAI.states.DEFEND;base.bot.defendUntil=clock+18;base.bot.defendTargetBot=null;base.bot.raid=null;}const carried=makeBrainrot(def);carried.scale.setScalar(.56);carried.position.set(0,5.05,0);player.group.add(carried);player.carryGroup=carried;stealTarget=null;toast('STOLEN! Get back to your HOME PAD!');sound('alarm');}
 function dropCarried(reason){if(!player.carrying)return;const {def,owner,slotIndex}=player.carrying;if(player.carryGroup)player.group.remove(player.carryGroup);addToSlot(owner,def,slotIndex);player.carrying=null;player.carryGroup=null;player.speed=10;toast(reason||'The Brainrot was returned to its owner!');}
 function claimCarried(){if(!player.carrying)return;const d=player.carrying.def;if(player.carryGroup)player.group.remove(player.carryGroup);player.carrying=null;player.carryGroup=null;player.speed=10;if(!addToSlot(playerBase,d)){toast('Your base is full. Brainrot returned.');addToSlot(playerBase,d);}else toast('SECURED! '+d.name+' is now yours.');sound('cash');}
 
@@ -579,19 +579,140 @@ const traps=[];function useGear(){if($('modalWrap').style.display==='grid')retur
  // Bat, Iron slap, Flame slap
  let target=bots.filter(b=>dist2(player.pos,b.pos)<4.8).sort((a,b)=>dist2(player.pos,a.pos)-dist2(player.pos,b.pos))[0];sound('slap');if(target){botHit(target,id===1?3:id===2?7:11);toast(id===8?'FLAME SLAP!':'SLAP! Rival knocked back.');if(id===8)player.cooldowns[id]=now+1;}else toast('Swing! No rival close enough.');
 }
-function botHit(bot,power){if(bot.carrying){const d=bot.carrying;addToSlot(d.owner,d.def,d.slotIndex);bot.carrying=null;bot.mode='retreat';toast('Thief dropped the Brainrot!');}const dir=bot.pos.clone().sub(player.pos).normalize();bot.pos.addScaledVector(dir,power);if(bot.mode==='intercept'&&player.carrying&&dist2(player.pos,bot.pos)<2.4){dropCarried('The owner intercepted you! Your Brainrot was returned.');bot.mode='idle';bot.timer=10;}bot.pos.x=THREE.MathUtils.clamp(bot.pos.x,-106,106);bot.pos.z=THREE.MathUtils.clamp(bot.pos.z,-106,106);bot.group.position.copy(bot.pos);bot.stunned=Math.max(bot.stunned,.65);}
+function botHit(bot,power){if(bot.carrying){const d=bot.carrying;addToSlot(d.owner,d.def,d.slotIndex);bot.carrying=null;bot.mode=BotAI.states.RETREAT;toast('Thief dropped the Brainrot!');}const dir=bot.pos.clone().sub(player.pos).normalize();bot.pos.addScaledVector(dir,power);if(bot.mode==='intercept'&&player.carrying&&dist2(player.pos,bot.pos)<2.4){dropCarried('The owner intercepted you! Your Brainrot was returned.');bot.mode='idle';bot.timer=10;}bot.pos.x=THREE.MathUtils.clamp(bot.pos.x,-106,106);bot.pos.z=THREE.MathUtils.clamp(bot.pos.z,-106,106);bot.group.position.copy(bot.pos);bot.stunned=Math.max(bot.stunned,.65);}
 
 // ---------- AI ----------
 function nearestPlayerBaseSlot(){return playerBase.slots.find(s=>s.data)}
-function moveBot(bot,dt){if(bot.stunned>0){bot.stunned-=dt;return;}if(bot.freeze>0){bot.freeze-=dt;return;}
- if(bot.mode==='idle'){bot.timer-=dt;if(bot.timer<=0){const empty=firstEmpty(bot.base);if(empty&&bot.base.coins>=250){const affordable=brainrots.filter(d=>d.cost<=bot.base.coins&&d.cost<=8000);const def=affordable[Math.floor(Math.random()*affordable.length)]||brainrots[0];bot.base.coins-=def.cost;addToSlot(bot.base,def);bot.timer=9+Math.random()*15;}else{bot.timer=5;}if(Math.random()<.18&&bot.base.lockedUntil<clock)activateLock(bot.base);if(Math.random()<.14&&playerBase.slots.some(s=>s.data)&&playerBase.lockedUntil<clock&&!player.invisible){bot.mode='raid';bot.target=playerBase.slots.find(s=>s.data);bot.stealTimer=0;}}}
- let targetPos=null;if(bot.mode==='intercept'){targetPos=player.pos.clone();}else if(bot.mode==='raid'&&bot.target){targetPos=new THREE.Vector3(playerBase.x+5,0,playerBase.z+bot.target.local.z);if(playerBase.lockedUntil>clock){bot.mode='idle';bot.target=null;}}
- else if(bot.mode==='retreat'){targetPos=new THREE.Vector3(bot.base.x,0,bot.base.z+9);}
- else {const phase=clock*.35+bot.base.id;targetPos=new THREE.Vector3(bot.base.x+Math.sin(phase)*6,0,bot.base.z+Math.cos(phase)*8);}
- if(targetPos){const dv=targetPos.clone().sub(bot.pos);dv.y=0;const len=dv.length();bot.group.userData.moving=len>.15;if(len>.8){dv.normalize();bot.pos.addScaledVector(dv,dt*(bot.mode==='raid'?7:bot.mode==='intercept'?11:3.2));const targetQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(dv.x,dv.z));bot.group.quaternion.slerp(targetQ,1-Math.exp(-10*dt));bot.group.userData.moving=true;}else if(bot.mode==='raid'&&bot.target){bot.group.userData.moving=false;bot.stealTimer+=dt;if(bot.stealTimer>2){const slot=bot.target;if(slot.data){bot.carrying={def:slot.data,owner:playerBase,slotIndex:slot.index};removeSlot(slot);bot.mode='retreat';bot.target=null;toast('A rival stole your Brainrot! Stop them!');sound('alarm');}else{bot.mode='idle';}}}else if(bot.mode==='retreat'){if(bot.carrying){addToSlot(bot.base,bot.carrying.def);bot.carrying=null;}bot.mode='idle';bot.timer=12;}else if(bot.mode==='intercept'){if(player.carrying)dropCarried('The owner intercepted you! Your Brainrot was returned.');bot.mode='idle';bot.timer=10;}}
- if(bot.mode==='intercept'&&player.carrying&&dist2(player.pos,bot.pos)<2.4){dropCarried('The owner intercepted you! Your Brainrot was returned.');bot.mode='idle';bot.timer=10;}bot.pos.x=THREE.MathUtils.clamp(bot.pos.x,-113,113);bot.pos.z=THREE.MathUtils.clamp(bot.pos.z,-113,113);bot.group.position.copy(bot.pos);
-
-}
+// Tactical bot AI: seven explicit states, income collection, buying, raids and home defence.
+const BotAI=(()=>{
+ const states={DEFEND:'DEFEND_BASE',LOCK:'LOCK_BASE',COLLECT:'COLLECT_INCOME',BUY:'BUY_UNIT',RAID:'RAID_ENEMY',UPGRADE:'UPGRADE_GEAR_AND_REBIRTH',PATROL:'PATROL_CENTER'};
+ const ray=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
+ const walls=()=>cameraBlockers.filter(o=>o.userData.botBlocker);
+ const inside=(p,b)=>Math.abs(p.x-b.x)<14.2&&Math.abs(p.z-b.z)<16.2;
+ const doorPoint=(b,z)=>new THREE.Vector3(b.x+(b.x<0?15.8:-15.8),.8,z??b.z);
+ function chooseRaid(bot){
+  let best=null,score=-1;
+  for(const base of bases){if(base===bot.base||base.lockedUntil>clock)continue;
+   for(const slot of base.slots){if(!slot.data||!slot.group)continue;const candidate=slot.data.rate*(base.isPlayer?playerBase.mult:(base.mult||1));if(candidate>score){score=candidate;best={base,slot};}}
+  }
+  return best;
+ }
+ function select(bot){
+  const b=bot.base,hasValuable=b.slots.some(s=>s.data&&s.data.rate>=180);
+  const nearEnemy=bases.some(other=>other!==b&&dist2(new THREE.Vector3(other.x,other.z),new THREE.Vector3(b.x,b.z))<22&&other.slots.some(s=>s.data));
+  if(bot.defendUntil>clock){bot.mode=states.DEFEND;return;}
+  if(b.lockedUntil<=clock&&(nearEnemy||hasValuable)&&clock-(bot.lastLock||-100)>16){bot.mode=states.LOCK;return;}
+  const banked=b.slots.some(slot=>slot.data&&slot.bank>12);
+  if(banked&&clock-(bot.lastCollect||0)>11){bot.mode=states.COLLECT;return;}
+  const need=120000*Math.pow(3.1,b.rebirth||0);
+  if(b.rebirth<4&&b.coins>=need){bot.mode=states.UPGRADE;return;}
+  if(firstEmpty(b)&&b.coins>=250){bot.mode=states.BUY;return;}
+  if(clock-(bot.lastRaid||0)>24&&Math.random()<.26){bot.raid=chooseRaid(bot);if(bot.raid){bot.mode=states.RAID;bot.stealTimer=0;return;}}
+  bot.mode=states.PATROL;bot.timer=3+Math.random()*5;
+ }
+ function moveTo(bot,target,dt,speed,targetBase=null){
+  let dest=target.clone();
+  if(targetBase&&!inside(bot.pos,targetBase)&&inside(dest,targetBase)){
+   const door=doorPoint(targetBase,dest.z);if(dist2(bot.pos,door)>2.35)dest=door;
+  }
+  if(inside(bot.pos,bot.base)&&!inside(dest,bot.base)){
+   const exit=doorPoint(bot.base,bot.base.z);if(dist2(bot.pos,exit)>2.25)dest=exit;
+  }
+  const desired=dest.sub(bot.pos);desired.y=0;const distance=desired.length();
+  if(distance<.2){bot.group.userData.moving=false;bot.group.userData.walkSpeed=0;bot.velocity?.set(0,0,0);return distance;}
+  desired.normalize();
+  // Three forward whiskers (center and ±30°) gently steer around structural walls.
+  const origin=bot.pos.clone().add(new THREE.Vector3(0,1.15,0)),obstacles=walls();let chosen=null;
+  for(const angle of [0,-.52,.52]){
+   const candidate=desired.clone().applyAxisAngle(up,angle);ray.set(origin,candidate);ray.far=3.1;
+   const hits=ray.intersectObjects(obstacles,false);
+   if(!hits.length||hits[0].distance>2.4){chosen=candidate;break;}
+  }
+  if(!chosen)chosen=desired.clone().applyAxisAngle(up,.85);
+  bot.velocity??=new THREE.Vector3();
+  bot.velocity.x=THREE.MathUtils.damp(bot.velocity.x,chosen.x*speed,12,dt);
+  bot.velocity.z=THREE.MathUtils.damp(bot.velocity.z,chosen.z*speed,12,dt);
+  bot.pos.addScaledVector(bot.velocity,dt);
+  bot.pos.x=THREE.MathUtils.clamp(bot.pos.x,-106,106);bot.pos.z=THREE.MathUtils.clamp(bot.pos.z,-106,106);
+  const face=new THREE.Quaternion().setFromAxisAngle(up,Math.atan2(bot.velocity.x,bot.velocity.z));
+  bot.group.quaternion.slerp(face,1-Math.exp(-15*dt));
+  bot.group.userData.moving=bot.velocity.length()>.45;bot.group.userData.walkSpeed=bot.velocity.length();
+  bot.group.position.copy(bot.pos);return distance;
+ }
+ function defend(bot,dt){
+  const thiefBot=bot.defendTargetBot;
+  if(player.carrying&&player.carrying.owner===bot.base){
+   const d=dist2(bot.pos,player.pos);moveTo(bot,player.pos,dt,10);
+   if(d<2.5){dropCarried('Your Brainrot was recovered by its owner!');bot.defendUntil=0;bot.mode=states.PATROL;}
+   return;
+  }
+  if(thiefBot?.carrying?.owner===bot.base){
+   moveTo(bot,thiefBot.pos,dt,9);
+   if(dist2(bot.pos,thiefBot.pos)<2.3){const stolen=thiefBot.carrying;addToSlot(bot.base,stolen.def,stolen.slotIndex);thiefBot.carrying=null;thiefBot.mode=states.RETREAT;bot.defendUntil=0;bot.mode=states.PATROL;}
+   return;
+  }
+  bot.defendUntil=0;bot.defendTargetBot=null;bot.mode=states.PATROL;
+ }
+ function update(bot,dt){
+  if(bot.stunned>0){bot.stunned-=dt;bot.group.userData.moving=false;return;}
+  if(bot.freeze>0){bot.freeze-=dt;bot.group.userData.moving=false;return;}
+  bot.thinkTimer=(bot.thinkTimer||0)-dt;
+  if(bot.thinkTimer<=0){select(bot);bot.thinkTimer=1.2+Math.random()*1.2;}
+  const base=bot.base;
+  if(bot.mode===states.DEFEND){defend(bot,dt);return;}
+  if(bot.mode===states.LOCK){
+   const pad=new THREE.Vector3(base.x+(base.x<0?10:-10),.8,base.z);
+   if(base.lockedUntil>clock){bot.mode=states.PATROL;return;}
+   if(moveTo(bot,pad,dt,6)<1.8){base.lockedUntil=clock+60+(base.rebirth||0)*8;base.lastLock=clock;base.barrier.visible=true;base.timer.visible=true;base.barrier.material.color.set(teamColors[base.id]);base.barrier.material.emissive.set(teamColors[base.id]);sound('laser');bot.mode=states.PATROL;}
+   return;
+  }
+  if(bot.mode===states.COLLECT){
+   const target=base.slots.filter(s=>s.data&&s.bank>1).sort((a,b)=>b.bank-a.bank)[0];
+   if(!target){bot.mode=states.BUY;bot.lastCollect=clock;return;}
+   const pad=target.collect.getWorldPosition(new THREE.Vector3());pad.y=.8;
+   if(moveTo(bot,pad,dt,5)<2.1){const amount=Math.floor(target.bank);target.bank-=amount;base.coins+=amount;bot.lastCollect=clock;bot.mode=states.BUY;}
+   return;
+  }
+  if(bot.mode===states.BUY){
+   const empty=firstEmpty(base);if(!empty||base.coins<250){bot.mode=states.RAID;bot.raid=chooseRaid(bot);return;}
+   let candidate=null,best=-1;
+   for(const item of conveyorItems){if(item.claimedBy&&item.claimedBy!==bot)continue;if(item.def.cost>base.coins)continue;const value=item.def.rate/Math.max(25,item.def.cost);if(value>best){best=value;candidate=item;}}
+   if(!candidate){bot.mode=states.PATROL;return;}
+   const target=candidate.group.position.clone();target.x=0;target.y=.8;
+   if(moveTo(bot,target,dt,6)<4.2&&candidate.def.cost<=base.coins){
+    const slot=firstEmpty(base);if(slot){base.coins-=candidate.def.cost;scene.remove(candidate.group);conveyorItems.splice(conveyorItems.indexOf(candidate),1);addToSlot(base,candidate.def,slot.index);bot.lastBuy=clock;bot.mode=states.PATROL;}
+   }
+   return;
+  }
+  if(bot.mode===states.UPGRADE){
+   const need=120000*Math.pow(3.1,base.rebirth||0);
+   if(base.coins>=need&&base.rebirth<4){base.coins-=need;base.rebirth++;base.mult=(base.mult||1)*1.5;if(base.rebirth===1)addSecondFloor(base,true);if(base.rebirth>=1)bot.gearLevel=Math.max(bot.gearLevel||1,2);if(base.rebirth>=3)bot.gearLevel=5;}
+   bot.mode=states.BUY;return;
+  }
+  if(bot.mode===states.RAID){
+   const raid=bot.raid||chooseRaid(bot);
+   if(!raid||raid.base.lockedUntil>clock||!raid.slot.data){bot.raid=null;bot.mode=states.PATROL;bot.lastRaid=clock;return;}
+   const slotPos=raid.slot.group.getWorldPosition(new THREE.Vector3());slotPos.y=.8;
+   if(moveTo(bot,slotPos,dt,7.2,raid.base)<2.55){
+    if(raid.base.lockedUntil<=clock&&raid.slot.data){bot.carrying={def:raid.slot.data,owner:raid.base,slotIndex:raid.slot.index};removeSlot(raid.slot);if(raid.base.bot&&raid.base.bot!==bot){raid.base.bot.mode=states.DEFEND;raid.base.bot.defendTargetBot=bot;raid.base.bot.defendUntil=clock+18;}
+     bot.mode=states.RETREAT;bot.raid=null;bot.lastRaid=clock;sound('alarm');if(raid.base.isPlayer)toast('A rival stole your Brainrot! Chase the thief!');}
+   }
+   return;
+  }
+  if(bot.mode===states.RETREAT){
+   const home=new THREE.Vector3(base.x, .8,base.z+13.2);
+   if(moveTo(bot,home,dt,8)<2.8){if(bot.carrying){const pack=bot.carrying;addToSlot(base,pack.def);bot.carrying=null;}bot.mode=states.COLLECT;bot.lastCollect=clock;}
+   return;
+  }
+  // PATROL_CENTER: roam around the conveyor, then re-evaluate purchasing or raiding.
+  bot.timer-=dt;
+  if(bot.timer<=0){bot.timer=3+Math.random()*5;bot.patrolTarget=new THREE.Vector3((Math.random()-.5)*12,.8,-78+Math.random()*156);}
+  const patrol=bot.patrolTarget||new THREE.Vector3(0,.8,bot.base.z);
+  moveTo(bot,patrol,dt,3.8);
+ }
+ return {update,states};
+})();
+function moveBot(bot,dt){BotAI.update(bot,dt);}
 
 // ---------- Main simulation ----------
 const gameClock=new THREE.Clock();let clock=0,lastUi=0,lastSave=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let cameraReady=false;let activePrompt='';
