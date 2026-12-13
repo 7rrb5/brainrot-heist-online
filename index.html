@@ -393,7 +393,32 @@ function addSecondFloor(base){
  const balcony=new THREE.Mesh(new THREE.BoxGeometry(.16,1.45,18),glass);balcony.position.set(11.7,8.35,0);base.group.add(balcony);
  toast('SECOND FLOOR UNLOCKED · 6 EXTRA SLOTS · STAIRS / LIFT');
 }
-$('rebirthBtn').onclick=()=>{const need=rebirthCost();if(player.cash<need){toast('Need '+fmt(need)+' to rebirth.');return;}player.cash=0;playerBase.slots.forEach(removeSlot);playerBase.rebirth++;playerBase.mult*=playerBase.rebirth===1?1.5:playerBase.rebirth===2?1.33:1.5;player.mult=playerBase.mult;player.gears.add(1);if(playerBase.rebirth>=1)player.gears.add(2);if(playerBase.rebirth>=3)player.gears.add(5);playerBase.group.position.y=0;if(playerBase.rebirth===1)addSecondFloor(playerBase);else toast('REBIRTH! Permanent income multiplier increased.');renderHotbar();};
+$('rebirthBtn').onclick=()=>{const need=rebirthCost();if(player.cash<need){toast('Need '+fmt(need)+' to rebirth.');return;}player.cash=0;playerBase.slots.forEach(removeSlot);playerBase.rebirth++;playerBase.mult*=playerBase.rebirth===1?1.5:playerBase.rebirth===2?1.33:1.5;player.mult=playerBase.mult;player.gears.add(1);if(playerBase.rebirth>=1)player.gears.add(2);if(playerBase.rebirth>=3)player.gears.add(5);playerBase.group.position.y=0;if(playerBase.rebirth===1)addSecondFloor(playerBase);else toast('REBIRTH! Permanent income multiplier increased.');renderHotbar();saveGameState();};
+const SAVE_KEY='brainrot-heist-3d-save-v3';
+function saveGameState(){
+ try{
+  if(player.carrying)return;
+  const slots=playerBase.slots.map(slot=>slot.data?{name:slot.data.name,bank:Math.max(0,slot.bank||0)}:null);
+  const payload={version:3,cash:player.cash,rebirth:playerBase.rebirth,mult:playerBase.mult,gears:[...player.gears],level2:!!playerBase.level2,slots,camera:{yaw:player.yaw,pitch:player.pitch,distance:camDistance}};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(payload));
+ }catch(err){console.warn('Could not save local game progress:',err);}
+}
+function loadGameState(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+  const saved=JSON.parse(raw);if(!saved||saved.version!==3)return;
+  player.cash=Math.max(0,Number(saved.cash)||0);
+  playerBase.rebirth=Math.max(0,Math.floor(Number(saved.rebirth)||0));
+  playerBase.mult=Math.max(1,Number(saved.mult)||1);player.mult=playerBase.mult;
+  if(Array.isArray(saved.gears))player.gears=new Set(saved.gears.filter(id=>Number.isInteger(id)&&id>=1&&id<=9));
+  if(saved.level2||playerBase.rebirth>0)addSecondFloor(playerBase);
+  if(Array.isArray(saved.slots))saved.slots.forEach((entry,index)=>{if(!entry||index>=playerBase.slots.length)return;const def=brainrots.find(item=>item.name===entry.name);if(def&&addToSlot(playerBase,def,index))playerBase.slots[index].bank=Math.max(0,Number(entry.bank)||0);});
+  if(saved.camera){player.yaw=Number(saved.camera.yaw)||player.yaw;player.pitch=THREE.MathUtils.clamp(Number(saved.camera.pitch)||player.pitch,-.26,1.3);camDistance=THREE.MathUtils.clamp(Number(saved.camera.distance)||camDistance,1.5,24);}
+  renderHotbar();toast('Your saved progress was restored.');
+ }catch(err){console.warn('Could not load local game progress:',err);}
+}
+loadGameState();
+window.addEventListener('pagehide',saveGameState);
 
 // ---------- Controls and interactions ----------
 const keys={};let eHeld=false,eHoldTime=0,lookPointer=false,lastPointer={x:0,y:0};let mouseDown=false;let jumpPressed=false;const mobileMove={x:0,y:0};
@@ -450,7 +475,7 @@ function moveBot(bot,dt){if(bot.stunned>0){bot.stunned-=dt;return;}if(bot.freeze
 }
 
 // ---------- Main simulation ----------
-let clock=0,last=performance.now(),lastUi=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let cameraReady=false;let activePrompt='';
+let clock=0,last=performance.now(),lastUi=0,lastSave=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let cameraReady=false;let activePrompt='';
 function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let forward=mobileMove.y,side=mobileMove.x;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;const dir=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,Math.sin(player.yaw));const move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.lengthSq()>1)move.normalize();
  let speed=player.speed*(player.carrying?.65:1);if(player.invisible)speed*=2;if(player.selected===9&&player.gears.has(9))speed*=1.5;
  const accel=player.onGround?15:6;player.moveVelocity.x=THREE.MathUtils.damp(player.moveVelocity.x,move.x*speed,accel,dt);player.moveVelocity.z=THREE.MathUtils.damp(player.moveVelocity.z,move.z*speed,accel,dt);
@@ -496,7 +521,7 @@ function updateSteal(dt){
  if(eHoldTime>=2){completeSteal();eHoldTime=0;panel.style.display='none';fill.style.width='0%';}
 }
 function updateBaseSystems(dt){globalIncome=0;for(const b of bases){const total=b.slots.reduce((sum,s)=>sum+(s.data?s.data.rate:0),0)* (b.isPlayer?playerBase.mult:1);if(b.isPlayer)globalIncome=total;if(clock-b.lastSign>1){b.lastSign=clock;setSpriteText(b.sign,b.name+' · '+fmt(total)+'/s · '+(b.lockedUntil>clock?'LOCKED '+Math.ceil(b.lockedUntil-clock)+'s':'UNLOCKED'),b.isPlayer?'#8bd5ff':'#ffffff',16);}for(const s of b.slots){if(s.data){s.bank+=s.data.rate*(b.isPlayer?playerBase.mult:1)*dt;if(s.group)s.group.position.y=(s.local.y??1.25)+Math.sin(clock*2+s.index)*.08;if(s.label&&clock-(s.lastBill||0)>.8){s.lastBill=clock;setSpriteText(s.label,fmt(s.bank),'#9bffbc',18);s.label.visible=true;}}}
- if(b.lockedUntil>clock){b.barrier.visible=true;b.timer.visible=true;for(let li=0;li<b.laserLines.length;li++){const l=b.laserLines[li];l.visible=true;l.position.y=1.1+li*1.25+Math.sin(clock*2.4+li)*.12;}const left=Math.ceil(b.lockedUntil-clock);if(b.timer.userData.last!==left){b.timer.userData.last=left;const c=document.createElement('canvas');c.width=256;c.height=128;const q=c.getContext('2d');q.fillStyle='rgba(7,13,22,.8)';q.beginPath();q.roundRect(5,5,246,118,18);q.fill();q.font='900 70px system-ui';q.textAlign='center';q.fillStyle='#8ee9ff';q.fillText(left+'s',128,85);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;b.timer.material.map=t;b.timer.material.needsUpdate=true;}}else{b.barrier.visible=false;b.timer.visible=false;for(const l of b.laserLines)l.visible=false;}
+ if(b.lockedUntil>clock){b.barrier.visible=true;b.timer.visible=true;for(let li=0;li<b.laserLines.length;li++){const l=b.laserLines[li];l.visible=true;l.position.y=1.1+li*1.25+Math.sin(clock*2.4+li)*.12;}const left=Math.ceil(b.lockedUntil-clock);if(b.timer.userData.last!==left){b.timer.userData.last=left;if(b.timer.material.map)b.timer.material.map.dispose();const c=document.createElement('canvas');c.width=256;c.height=128;const q=c.getContext('2d');q.fillStyle='rgba(7,13,22,.8)';q.beginPath();q.roundRect(5,5,246,118,18);q.fill();q.font='900 70px system-ui';q.textAlign='center';q.fillStyle='#8ee9ff';q.fillText(left+'s',128,85);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;b.timer.material.map=t;b.timer.material.needsUpdate=true;}}else{b.barrier.visible=false;b.timer.visible=false;for(const l of b.laserLines)l.visible=false;}
  if(b.isPlayer){for(const s of b.slots){if(s.data){const wp=s.collect.getWorldPosition(new THREE.Vector3());if(dist2(player.pos,wp)<2.1&&Math.abs(player.pos.y-wp.y)<2.1&&s.bank>=1){const amount=Math.floor(s.bank);s.bank-=amount;player.cash+=amount;sound('cash');floatText('+'+fmt(amount),new THREE.Vector3(player.pos.x,2.8,player.pos.z));}}}}
  else{b.coins+=total*dt;}}
  // lock pad step activation
@@ -510,7 +535,7 @@ const floaters=[];function floatText(txt,pos){const s=textSprite(txt,'#96ffb8',2
 function updateWorld(dt){energyRing.rotation.z+=dt*1.25;vendor.position.y=1.2+Math.sin(clock*2.2)*.06;for(const child of shopGroup.children){if(child.userData.shopSpin)child.rotation.y+=dt*1.2;}for(const base of bases){for(const slot of base.slots){const model=slot.group;if(model){for(const prop of model.userData.spinProps||[])prop.rotation.z+=dt*14;if(model.userData.brainrotKind==='ballerina')model.rotation.y+=dt*1.5;else if(model.userData.brainrotKind==='secret')model.rotation.y+=dt*.22;}}}for(const cloud of skyClouds){cloud.position.x+=dt*.32;if(cloud.position.x>150)cloud.position.x=-150;}for(const actor of [player.group,...bots.map(b=>b.group)]){const rig=actor.userData.rig;if(rig){const moving=actor===player.group?Math.hypot(player.vel.x,player.vel.z)>1:!!actor.userData.moving;const swing=moving?Math.sin(clock*9+rig.phase)*.62:Math.sin(clock*1.8+rig.phase)*.045;rig.leftArm.rotation.x=swing;rig.rightArm.rotation.x=-swing;rig.leftLeg.rotation.x=-swing;rig.rightLeg.rotation.x=swing;rig.torso.position.y=3+(moving?Math.abs(Math.sin(clock*9+rig.phase))*.06:Math.sin(clock*1.8+rig.phase)*.025);rig.head.rotation.z=moving?Math.sin(clock*4+rig.phase)*.035:Math.sin(clock*1.3+rig.phase)*.02;if(actor===player.group&&!player.onGround){rig.leftArm.rotation.x=-1.35;rig.rightArm.rotation.x=-1.35;rig.leftLeg.rotation.x=.25;rig.rightLeg.rotation.x=-.25;}if(actor===player.group&&player.carrying){rig.leftArm.rotation.x=-2.7;rig.rightArm.rotation.x=-2.7;}}}for(const a of arrows){a.position.z+=dt*7;if(a.position.z>96)a.position.z=-96;}for(const it of conveyorItems){it.z+=dt*3.8;it.group.position.z=it.z;it.group.position.y=.25+Math.sin(clock*3+it.phase)*.09;it.group.rotation.y=Math.sin(clock+it.phase)*.1;if(it.group.userData.brainrotKind==='ballerina')it.group.rotation.y+=dt*1.45;for(const prop of it.group.userData.spinProps||[])prop.rotation.z+=dt*14;}for(let i=transfers.length-1;i>=0;i--){const t=transfers[i];t.progress=Math.min(1,t.progress+dt/1.8);const eased=t.progress*t.progress*(3-2*t.progress);t.group.position.lerpVectors(t.start,t.target,eased);t.group.position.y+=Math.sin(t.progress*Math.PI)*2.2;t.group.rotation.y=Math.sin(clock*5)*.25;if(t.progress>=1){scene.remove(t.group);t.slot.pending=false;addToSlot(playerBase,t.def,t.slot.index);transfers.splice(i,1);}}for(let i=conveyorItems.length-1;i>=0;i--){if(conveyorItems[i].z>96){scene.remove(conveyorItems[i].group);conveyorItems.splice(i,1);}}spawnTimer-=dt;if(spawnTimer<=0&&conveyorItems.length<13){spawnBrainrot();spawnTimer=5+Math.random()*3;}
  for(const bot of bots)moveBot(bot,dt);
  for(let i=traps.length-1;i>=0;i--){const t=traps[i];if(t.until<clock){scene.remove(t.group);traps.splice(i,1);continue;}for(const bot of bots){if(dist2(bot.pos,t.group.position)<1.6){bot.freeze=7;t.until=clock;toast('Trap triggered! Rival frozen.');sound('slap');}}}
- for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.life-=dt;f.s.position.y+=dt*1.5;f.s.material.opacity=Math.max(0,f.life);if(f.life<=0){scene.remove(f.s);floaters.splice(i,1);}}
+ for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.life-=dt;f.s.position.y+=dt*1.5;f.s.material.opacity=Math.max(0,f.life);if(f.life<=0){scene.remove(f.s);if(f.s.material.map)f.s.material.map.dispose();f.s.material.dispose();floaters.splice(i,1);}}
 }
 function updateCamera(dt){
  const forward=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));
@@ -565,7 +590,7 @@ window.addEventListener('unhandledrejection',e=>showRuntimeError(e.reason||new E
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000||0);last=now;clock+=dt;
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show');}
- try{playerMovement(dt);updateWorld(dt);updateBaseSystems(dt);updateSteal(dt);updatePrompt();updateCamera(dt);if(clock-lastUi>.25){lastUi=clock;updateUI();}}
+ try{playerMovement(dt);updateWorld(dt);updateBaseSystems(dt);updateSteal(dt);updatePrompt();updateCamera(dt);if(clock-lastUi>.25){lastUi=clock;updateUI();}if(clock-lastSave>5){lastSave=clock;saveGameState();}}
  catch(err){showRuntimeError(err);}
  try{renderer.render(scene,camera);}catch(err){showRuntimeError(err);}
 }
