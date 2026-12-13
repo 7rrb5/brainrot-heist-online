@@ -409,6 +409,7 @@ $('interactBtn')?.addEventListener('pointerdown',e=>{e.preventDefault();eHeld=tr
 $('interactBtn')?.addEventListener('pointerup',()=>{eHeld=false;eHoldTime=0;});
 $('helpToggle')?.addEventListener('click',()=>{$('helpPanel').style.display=$('helpPanel').style.display==='block'?'none':'block';});
 $('leaderboard')?.querySelector('h3')?.addEventListener('click',()=>{$('leaderboard').classList.toggle('collapsed');});
+if(innerWidth<=700)$('leaderboard')?.classList.add('collapsed');
 let pinchStart=0,pinchDist=0;window.addEventListener('touchstart',e=>{if(e.touches.length===2){pinchStart=camDistance;pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:true});
 window.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);camDistance=THREE.MathUtils.clamp(pinchStart-(d-pinchDist)*.035,1.5,24);}},{passive:true});
 
