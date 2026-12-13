@@ -33,7 +33,7 @@
 #mobileActions #interactBtn{display:none;background:#17a66bdc}
 #helpToggle{display:block;position:fixed;right:10px;bottom:8px;width:32px;height:32px;border-radius:50%;z-index:6;pointer-events:auto}
 #helpPanel{display:none;position:fixed;right:10px;bottom:48px;max-width:230px;padding:10px;background:#0b1828e8;border:1px solid #ffffff35;border-radius:10px;font-size:11px;z-index:6}
-@media(max-width:700px){#mobileControls{display:block}#topbar{top:6px;left:6px;min-width:190px;padding:6px 8px;gap:4px}.stat{min-width:56px}.stat strong{font-size:13px}#rebirthHud{top:58px;left:6px;width:190px;padding:6px}#leaderboard{width:142px;right:6px;top:6px;padding:7px}#leaderboard.collapsed{height:29px;overflow:hidden}#objective{display:none}#topbar{top:6px;min-width:230px;padding:7px}.stat{min-width:82px}.stat strong{font-size:15px}#rebirthHud{top:62px;width:220px}.slotKey{width:36px;height:51px}.slotKey .gear{font-size:7px}.slotKey .emoji{font-size:17px}#hotbar{gap:3px;padding:5px;bottom:calc(6px + env(safe-area-inset-bottom))}.slotKey .num{font-size:8px}#prompt{bottom:calc(84px + env(safe-area-inset-bottom));font-size:11px}#stealProgress{top:150px;width:min(270px,74vw);padding:8px 10px}#mobileHelp{display:block}.shopGrid{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){#mobileControls{display:block}#topbar{top:6px;left:6px;min-width:190px;padding:6px 8px;gap:4px}.stat{min-width:56px}.stat strong{font-size:13px}#rebirthHud{top:58px;left:6px;width:190px;padding:6px}#leaderboard{width:142px;right:6px;top:6px;padding:7px}#leaderboard.collapsed{height:29px;overflow:hidden}#objective{display:none}#topbar{top:6px;min-width:230px;padding:7px}.stat{min-width:82px}.stat strong{font-size:15px}#rebirthHud{top:62px;width:220px}.slotKey{width:36px;height:51px}.slotKey .gear{font-size:7px}.slotKey .emoji{font-size:17px}#hotbar{gap:3px;padding:5px;bottom:calc(6px + env(safe-area-inset-bottom))}.slotKey .num{font-size:8px}#prompt{bottom:calc(84px + env(safe-area-inset-bottom));font-size:11px}#stealProgress{top:150px;width:min(270px,74vw);padding:8px 10px}#mobileHelp{display:none}.shopGrid{grid-template-columns:1fr 1fr}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -463,10 +463,10 @@ function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let 
   const nextInside=next.x>minX&&next.x<maxX&&next.z>minZ&&next.z<maxZ;
   const enteringDoor=b.x<0?(player.pos.x>=maxX&&next.x<maxX):(player.pos.x<=minX&&next.x>minX);
   const leavingDoor=b.x<0?(player.pos.x<maxX&&next.x>=maxX):(player.pos.x>minX&&next.x<=minX);
-  const atDoor=Math.abs(next.z-b.z)<5.0&&(b.id===0||b.lockedUntil<=clock);
-  if(!wasInside&&nextInside&&(!enteringDoor||!atDoor)){next.copy(player.pos);}
+  const doorWidth=Math.abs(next.z-b.z)<5.0,canEnter=doorWidth&&(b.id===0||b.lockedUntil<=clock);
+  if(!wasInside&&nextInside&&(!enteringDoor||!canEnter)){next.copy(player.pos);}
   else if(wasInside&&nextInside&&(next.z<=minZ||next.z>=maxZ||(b.x<0?next.x<=minX:next.x>=maxX))){next.copy(player.pos);}
-  else if(wasInside&&!nextInside&&(!leavingDoor||!atDoor)){next.copy(player.pos);}
+  else if(wasInside&&!nextInside&&(!leavingDoor||!doorWidth)){next.copy(player.pos);}
  }
  player.pos.x=next.x;player.pos.z=next.z;
  if(jumpPressed&&player.onGround){player.vel.y=player.selected===4?17:9.5;player.onGround=false;sound('jump');}jumpPressed=false;
@@ -576,7 +576,7 @@ const shopMark=textSprite('[E] GEAR SHOP','#ffe17a',18);shopMark.scale.set(3.8,.
 const spawnGlow=new THREE.PointLight(0x4fcfff,3,22);spawnGlow.position.set(0,5,-96);scene.add(spawnGlow);const exitGlow=new THREE.PointLight(0xc86cff,3,22);exitGlow.position.set(0,5,96);scene.add(exitGlow);
 
 // Responsive rendering and start hint
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));});
 toast('Welcome! Head toward the red carpet and buy your first Brainrot.');
 </script>
 </body>
