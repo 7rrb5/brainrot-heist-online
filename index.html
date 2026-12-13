@@ -79,7 +79,7 @@ const fmt=n=>{if(n>=1e9)return '$'+(n/1e9).toFixed(2).replace(/\.00$/,'')+'B';if
 
 // ---------- Three.js scene ----------
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed4f5);scene.fog=new THREE.FogExp2(0x9bdcf7,.0018);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x87ceeb,0x3e7b3e,.85));scene.add(new THREE.AmbientLight(0xffffff,.35));
 const sun=new THREE.DirectionalLight(0xfff8e7,2.2);sun.position.set(60,100,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-145;sun.shadow.camera.right=145;sun.shadow.camera.top=145;sun.shadow.camera.bottom=-145;sun.shadow.bias=-.00015;scene.add(sun);
@@ -329,12 +329,13 @@ function addSecondFloor(base){
  for(const x of [-11.7,11.7]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,1.5,25),glass);rail.position.set(x,8.35,0);base.group.add(rail);}
  for(const z of [-12.7,12.7]){const rail=new THREE.Mesh(new THREE.BoxGeometry(24,1.5,.18),glass);rail.position.set(0,8.35,z);base.group.add(rail);}
  // A visible stepped staircase on the rear-right side.
- for(let i=0;i<10;i++){
-  const step=box(base.group,2.8,.55,1.45,mat(0x586d7d,.55,{metalness:.22}),8.8,1.1+i*.62,8.5-i*1.4,false);
+ for(let i=0;i<11;i++){
+  const z=8.5-i*1.25,y=1.1+i*.62;
+  const step=box(base.group,2.8,.55,1.32,mat(0x586d7d,.55,{metalness:.22}),8.8,y,z,false);
   step.userData.stairStep=i;
-  box(base.group,2.9,.12,1.5,mat(teamColors[base.id],.3,{emissive:teamColors[base.id],emissiveIntensity:.18}),8.8,1.42+i*.62,8.5-i*1.4,false);
+  box(base.group,2.9,.12,1.36,mat(teamColors[base.id],.3,{emissive:teamColors[base.id],emissiveIntensity:.18}),8.8,y+.32,z,false);
  }
- const stairRail=new THREE.Mesh(new THREE.BoxGeometry(.14,1.25,14),glass);stairRail.position.set(10.25,4.6,1.9);stairRail.rotation.x=-.42;base.group.add(stairRail);
+ const stairRail=new THREE.Mesh(new THREE.BoxGeometry(.14,1.45,14),glass);stairRail.position.set(10.25,4.95,2.25);stairRail.rotation.x=-.42;base.group.add(stairRail);
  // Lift remains as a reliable alternate route between levels.
  base.lift=box(base.group,3,.3,3,mat(0x31d6bd,.3,{emissive:0x00bda3,emissiveIntensity:.9}),-9,.75,9,false);
  const liftLabel=textSprite('LIFT ▲','#a6fff1',15);liftLabel.scale.set(2.5,.7,1);liftLabel.position.set(-9,2,9);base.group.add(liftLabel);
@@ -418,7 +419,7 @@ function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let 
  if(jumpPressed&&player.onGround){player.vel.y=player.selected===4?17:9.5;player.onGround=false;sound('jump');}jumpPressed=false;
  player.vel.y-=28*dt*(player.selected===4?.58:1);player.pos.y+=player.vel.y*dt;const upperFloor=playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.8&&Math.abs(player.pos.z-playerBase.z)<12.8&&player.pos.y>=7.25&&player.pos.y<=8.2&&player.vel.y<0;if(upperFloor){player.pos.y=7.58;player.vel.y=0;player.onGround=true;}let floorY=0;for(const base of bases){if(Math.abs(player.pos.x-base.x)<14&&Math.abs(player.pos.z-base.z)<15)floorY=.8;}
  if(playerBase.level2&&Math.abs(player.pos.x-playerBase.x-8.8)<1.7&&player.pos.z-playerBase.z<=9&&player.pos.z-playerBase.z>=-5){
-  const step=THREE.MathUtils.clamp(Math.floor((9-(player.pos.z-playerBase.z))/1.4),0,9);floorY=Math.max(floorY,1.35+step*.62);
+  const step=THREE.MathUtils.clamp(Math.floor((8.6-(player.pos.z-playerBase.z))/1.25),0,10);floorY=Math.max(floorY,1.375+step*.62);
  }
  if(playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.6&&Math.abs(player.pos.z-playerBase.z)<12.5&&player.pos.y>7.2)floorY=Math.max(floorY,7.58);
  if(player.pos.y<=floorY){player.pos.y=floorY;player.vel.y=0;player.onGround=true;}
