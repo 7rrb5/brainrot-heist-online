@@ -363,7 +363,7 @@ function moveBot(bot,dt){if(bot.stunned>0){bot.stunned-=dt;return;}if(bot.freeze
 }
 
 // ---------- Main simulation ----------
-let clock=0,last=performance.now(),lastUi=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let activePrompt='';
+let clock=0,last=performance.now(),lastUi=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let cameraReady=false;let activePrompt='';
 function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let forward=mobileMove.y,side=mobileMove.x;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;const dir=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,Math.sin(player.yaw));const move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.lengthSq()>0)move.normalize();
  let speed=player.speed*(player.carrying?.65:1);if(player.invisible)speed*=2;if(player.selected===9&&player.gears.has(9))speed*=1.5;
  player.vel.x=move.x*speed;player.vel.z=move.z*speed;const next=player.pos.clone().addScaledVector(move,speed*dt);next.x=THREE.MathUtils.clamp(next.x,-116,116);next.z=THREE.MathUtils.clamp(next.z,-116,116);
@@ -394,7 +394,25 @@ function updateWorld(dt){energyRing.rotation.z+=dt*1.25;vendor.position.y=1.2+Ma
  for(let i=traps.length-1;i>=0;i--){const t=traps[i];if(t.until<clock){scene.remove(t.group);traps.splice(i,1);continue;}for(const bot of bots){if(dist2(bot.pos,t.group.position)<1.6){bot.freeze=7;t.until=clock;toast('Trap triggered! Rival frozen.');sound('slap');}}}
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.life-=dt;f.s.position.y+=dt*1.5;f.s.material.opacity=Math.max(0,f.life);if(f.life<=0){scene.remove(f.s);floaters.splice(i,1);}}
 }
-function updateCamera(dt){const forward=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));cameraTarget.set(player.pos.x,player.pos.y+3.4,player.pos.z);const horizontal=Math.cos(player.pitch),vertical=Math.sin(player.pitch);const offset=new THREE.Vector3(-forward.x*camDistance*horizontal,camDistance*vertical,-forward.z*camDistance*horizontal);cameraRay.set(cameraTarget,offset.clone().normalize());cameraRay.far=offset.length();const hits=cameraRay.intersectObjects(scene.children,true).filter(h=>h.object!==ground&&!player.group.getObjectById(h.object.id)&&h.object!==skyDome);if(hits.length)offset.setLength(Math.max(1.1,hits[0].distance-.4));const desired=cameraTarget.clone().add(offset);desired.y=Math.max(.7,desired.y);camera.position.lerp(desired,1-Math.pow(.0008,dt));camera.lookAt(cameraTarget);const rig=player.group.userData.rig;if(rig){const alpha=camDistance<2?0.12:1;rig.head.material.transparent=alpha<1;rig.head.material.opacity=alpha;rig.faceDecal.material.transparent=true;rig.faceDecal.material.opacity=alpha;}}
+function updateCamera(dt){
+ const forward=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));
+ cameraTarget.set(player.pos.x,player.pos.y+3.4,player.pos.z);
+ const horizontal=Math.cos(player.pitch),vertical=Math.sin(player.pitch);
+ const offset=new THREE.Vector3(-forward.x*camDistance*horizontal,camDistance*vertical,-forward.z*camDistance*horizontal);
+ // Clamp the camera to a safe orbit position first. Collision checks are isolated
+ // so an unsupported/mobile raycast can never stop the render loop.
+ let safeDistance=camDistance;
+ try{
+  cameraRay.set(cameraTarget,offset.clone().normalize());cameraRay.far=Math.max(0,offset.length());
+  const hits=cameraRay.intersectObjects(scene.children,true).filter(h=>h.object!==ground&&h.object!==skyDome&&!player.group.getObjectById(h.object.id)&&h.object.visible!==false);
+  if(hits.length)safeDistance=Math.max(2,hits[0].distance-.65);
+ }catch(err){console.warn('Camera collision fallback:',err);}
+ offset.setLength(safeDistance);
+ const desired=cameraTarget.clone().add(offset);desired.y=Math.max(1.05,desired.y);
+ if(!cameraReady){camera.position.copy(desired);cameraReady=true;}else camera.position.lerp(desired,1-Math.pow(.0008,dt));
+ camera.lookAt(cameraTarget);
+ const rig=player.group.userData.rig;if(rig){const alpha=camDistance<2?0.12:1;rig.head.material.transparent=alpha<1;rig.head.material.opacity=alpha;rig.faceDecal.material.transparent=true;rig.faceDecal.material.opacity=alpha;}
+}
 function updateUI(){ $('cash').textContent=fmt(player.cash);$('income').textContent=fmt(globalIncome)+'/s';$('rebirths').textContent=playerBase.rebirth;$('rebirthNeed').textContent='NEXT REBIRTH · '+fmt(rebirthCost());$('rebirthFill').style.width=Math.min(100,player.cash/rebirthCost()*100)+'%';
  const rows=bases.map(b=>({b,total:b.slots.reduce((n,s)=>n+(s.data?s.data.rate:0),0)})).sort((a,b)=>b.total-a.total);$('boardRows').innerHTML=rows.map(({b,total})=>`<div class="boardRow"><span class="left"><i class="dot" style="background:#${teamColors[b.id].toString(16).padStart(6,'0')}"></i>${b.name}</span><b>${fmt(total)}/s</b></div>`).join('');}
 
@@ -414,8 +432,22 @@ let pinchStart=0,pinchDist=0;window.addEventListener('touchstart',e=>{if(e.touch
 window.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);camDistance=THREE.MathUtils.clamp(pinchStart-(d-pinchDist)*.035,1.5,24);}},{passive:true});
 
 // Main loop
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000||0);last=now;clock+=dt;if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show');}
- playerMovement(dt);updateWorld(dt);updateBaseSystems(dt);updateSteal(dt);updatePrompt();updateCamera(dt);if(clock-lastUi>.25){lastUi=clock;updateUI();}renderer.render(scene,camera);}
+let frameErrorShown=false;
+function showRuntimeError(err){
+ console.error(err);
+ if(frameErrorShown)return;frameErrorShown=true;
+ const msg='Game error: '+(err?.message||String(err));
+ $('toast').textContent=msg;$('toast').classList.add('show');$('toast').style.opacity='1';$('toast').style.maxWidth='90vw';$('toast').style.whiteSpace='normal';
+}
+window.addEventListener('error',e=>showRuntimeError(e.error||new Error(e.message)));
+window.addEventListener('unhandledrejection',e=>showRuntimeError(e.reason||new Error('Unhandled promise rejection')));
+function animate(now){
+ requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000||0);last=now;clock+=dt;
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show');}
+ try{playerMovement(dt);updateWorld(dt);updateBaseSystems(dt);updateSteal(dt);updatePrompt();updateCamera(dt);if(clock-lastUi>.25){lastUi=clock;updateUI();}}
+ catch(err){showRuntimeError(err);}
+ try{renderer.render(scene,camera);}catch(err){showRuntimeError(err);}
+}
 requestAnimationFrame(animate);
 
 // Shop proximity visual marker and occasional instruction
