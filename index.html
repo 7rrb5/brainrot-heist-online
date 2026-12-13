@@ -34,11 +34,23 @@
 #helpToggle{display:block;position:fixed;right:10px;bottom:8px;width:32px;height:32px;border-radius:50%;z-index:6;pointer-events:auto}
 #helpPanel{display:none;position:fixed;right:10px;bottom:48px;max-width:230px;padding:10px;background:#0b1828e8;border:1px solid #ffffff35;border-radius:10px;font-size:11px;z-index:6}
 @media(max-width:700px){#mobileControls{display:block}#topbar{top:6px;left:6px;min-width:190px;padding:6px 8px;gap:4px}.stat{min-width:56px}.stat strong{font-size:13px}#rebirthHud{top:58px;left:6px;width:190px;padding:6px}#leaderboard{width:142px;right:6px;top:6px;padding:7px}#leaderboard.collapsed{height:29px;overflow:hidden}#objective{display:none}#topbar{top:6px;min-width:230px;padding:7px}.stat{min-width:82px}.stat strong{font-size:15px}#rebirthHud{top:62px;width:220px}.slotKey{width:36px;height:51px}.slotKey .gear{font-size:7px}.slotKey .emoji{font-size:17px}#hotbar{gap:3px;padding:5px;bottom:calc(6px + env(safe-area-inset-bottom))}.slotKey .num{font-size:8px}#prompt{bottom:calc(84px + env(safe-area-inset-bottom));font-size:11px}#stealProgress{top:150px;width:min(270px,74vw);padding:8px 10px}#mobileHelp{display:none}.shopGrid{grid-template-columns:1fr 1fr}}
+
+#lobby{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:linear-gradient(135deg,rgba(5,13,28,.42),rgba(5,13,28,.72));backdrop-filter:blur(9px)}
+#lobbyCard{width:min(520px,94vw);padding:clamp(18px,4vw,30px);border:1px solid #ffffff35;border-radius:24px;background:linear-gradient(145deg,rgba(12,25,45,.94),rgba(10,14,28,.9));box-shadow:0 28px 90px #0008}
+#lobbyCard h1{font-size:clamp(28px,6vw,44px);line-height:1;margin:0 0 8px;letter-spacing:-1.5px}#lobbyCard p{color:#b9cce2;font-size:13px;line-height:1.55;margin:0 0 18px}
+.lobbyGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lobbyField{display:grid;gap:6px;color:#c8d8eb;font-size:11px;font-weight:800}
+.lobbyField input,.lobbyField select{width:100%;min-width:0;padding:12px;border-radius:11px;border:1px solid #ffffff25;background:#071426;color:white}
+#startGame{margin-top:16px;width:100%;border:0;border-radius:13px;padding:15px;background:linear-gradient(100deg,#237fe7,#8457df);color:white;font-weight:1000;font-size:16px}
+#settingsBtn{position:absolute;right:12px;top:76px;pointer-events:auto;border:1px solid #ffffff35;background:#10223bdc;color:white;border-radius:12px;padding:9px 12px;font-weight:900}
+#settingsPanel{display:none;position:absolute;right:12px;top:122px;width:min(300px,88vw);padding:14px;pointer-events:auto}#settingsPanel label{display:grid;gap:5px;margin:9px 0;color:#d4e1f0;font-size:12px}#settingsPanel input{width:100%;accent-color:#5ca9ff}#settingsPanel button{border:0;border-radius:8px;padding:8px 12px;background:#287fe5;color:white;font-weight:900}
+#hud{visibility:hidden}body.playing #hud{visibility:visible}@media(max-width:700px){#settingsBtn{top:10px;right:10px}#settingsPanel{top:54px;right:10px}.lobbyGrid{grid-template-columns:1fr}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="game"></div>
+<div id="lobby"><div id="lobbyCard"><div style="color:#8ccaff;font-weight:900;letter-spacing:3px;font-size:11px;margin-bottom:12px">BRAINROT HEIST · 3D ARENA</div><h1>BUILD YOUR<br><span style="color:#76c6ff">BRAINROT EMPIRE</span></h1><p>اشترِ الشخصيات، اجمع الأرباح، احمِ قاعدتك واسرق من المنافسين. اختر هويتك وإعدادات العرض ثم ابدأ.</p><div class="lobbyGrid"><label class="lobbyField">اسم اللاعب<input id="playerNameInput" maxlength="16" placeholder="PLAYER"></label><label class="lobbyField">لون القاعدة<select id="baseColorInput"><option value="#228fff">أزرق سماوي</option><option value="#ef5968">أحمر</option><option value="#a879ff">بنفسجي</option><option value="#ffad45">برتقالي</option><option value="#51c98e">أخضر</option><option value="#ed72c4">وردي</option><option value="#d4bd58">ذهبي</option></select></label><label class="lobbyField">جودة الرسوم<select id="graphicsInput"><option value="high">عالية</option><option value="medium">متوسطة</option><option value="low">منخفضة</option></select></label></div><button id="startGame">▶ ابدأ اللعب</button><div style="margin-top:12px;color:#91a9c5;font-size:10px;text-align:center">WASD / عصا الحركة · اسحب لتحريك الكاميرا · E للتفاعل</div></div></div>
+<button id="settingsBtn">⚙ الإعدادات</button><div id="settingsPanel" class="panel"><b>إعدادات اللعب</b><label>حساسية الكاميرا <input id="cameraSensitivity" type="range" min=".3" max="2" step=".1" value="1"></label><label>مستوى الصوت <input id="volumeLevel" type="range" min="0" max="1" step=".05" value=".65"></label><label><span><input id="autoCollect" type="checkbox" checked style="width:auto"> جمع تلقائي عند القرب</span></label><button id="settingsClose">حفظ وإغلاق</button></div>
 <div id="hud">
  <div id="topbar" class="panel"><div class="stat"><small>Cash</small><strong id="cash">$1,000</strong></div><div class="stat"><small>Income</small><strong id="income" class="rate">$0/s</strong></div><div class="stat"><small>Rebirths</small><strong id="rebirths">0</strong></div></div>
  <div id="rebirthHud" class="panel"><small id="rebirthNeed">NEXT REBIRTH · $100K</small><button id="rebirthBtn">REBIRTH</button><div id="rebirthTrack"><div id="rebirthFill"></div></div></div>
@@ -83,7 +95,7 @@ const gearData=[
 const fmt=n=>{if(n>=1e9)return '$'+(n/1e9).toFixed(2).replace(/\.00$/,'')+'B';if(n>=1e6)return '$'+(n/1e6).toFixed(n>=1e8?1:2).replace(/0+$/,'').replace(/\.$/,'')+'M';if(n>=1e3)return '$'+(n/1e3).toFixed(n>=1e5?0:1).replace(/\.0$/,'')+'K';return '$'+Math.floor(n).toLocaleString('en-US')};
 
 // ---------- Three.js scene ----------
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed4f5);scene.fog=new THREE.FogExp2(0x9bdcf7,.0018);
+const initialPrefs=(()=>{try{return JSON.parse(localStorage.getItem('bh3d_prefs')||'{}')}catch{return {}}})();let gameStarted=false,cameraSensitivity=Number(initialPrefs.sensitivity)||1,masterVolume=Number.isFinite(initialPrefs.volume)?initialPrefs.volume:.65,autoCollect=initialPrefs.autoCollect!==false;const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed4f5);scene.fog=new THREE.FogExp2(0x9bdcf7,.0018);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);let camDistance=10;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x87ceeb,0x3e7b3e,.85));scene.add(new THREE.AmbientLight(0xffffff,.35));
@@ -131,8 +143,8 @@ const portalMat=mat(0x1d293b,.35,{emissive:0x35a9ff,emissiveIntensity:.8});const
 const pLabel=textSprite('BRAINROT SPAWN','#8ce8ff',26);pLabel.position.set(0,8,-97);scene.add(pLabel);const dLabel=textSprite('DESPAWN PORTAL','#ff9de0',24);dLabel.position.set(0,8,97);scene.add(dLabel);
 
 // ---------- Base construction ----------
-const teamColors=[0x39a9ff,0xf05b69,0x9b72ff,0xffa94d,0x51c98e,0xec72c4,0xd4bd58,0x55d5d6];
-const baseNames=['YOU','BOLT','NOVA','PIXEL','MILO','ZARA','KAI','LUNA'];
+const teamColors=[Number.parseInt((initialPrefs.color||'#228fff').replace('#','0x')),0xf05b69,0x9b72ff,0xffa94d,0x51c98e,0xec72c4,0xd4bd58,0x55d5d6];
+const baseNames=[(initialPrefs.name||'YOU').toUpperCase(),'BOLT','NOVA','PIXEL','MILO','ZARA','KAI','LUNA'];
 const bases=[];const wallMats=teamColors.map(c=>mat(0xffffff,.78,{map:wallTex,color:c}));
 function makeBase(index,x,z){const isPlayer=index===0;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const floor=box(g,28,.8,30,mat(0xffffff,.42,{map:tileTex}),0,.4,0,false);floor.receiveShadow=true;
@@ -295,7 +307,7 @@ function makeBrainrot(def){const g=new THREE.Group();g.userData.brainrotKind=def
 }
 
 // ---------- Player, bots, slots ----------
-const player={group:makeHumanoid(0x228fff),pos:new THREE.Vector3(-23.5,.8,-60),vel:new THREE.Vector3(),yaw:Math.PI/2,pitch:.3,speed:10,moveVelocity:new THREE.Vector3(),selected:1,gears:new Set([1]),cooldowns:{},invisible:false,stunned:0,facingYaw:Math.PI/2};player.group.scale.setScalar(.84);scene.add(player.group);player.group.position.copy(player.pos);player.group.rotation.y=player.facingYaw;
+const player={group:makeHumanoid(teamColors[0]),pos:new THREE.Vector3(-23.5,.8,-60),vel:new THREE.Vector3(),yaw:Math.PI/2,pitch:.3,speed:10,moveVelocity:new THREE.Vector3(),selected:1,gears:new Set([1]),cooldowns:{},invisible:false,stunned:0,facingYaw:Math.PI/2};player.group.scale.setScalar(.84);scene.add(player.group);player.group.position.copy(player.pos);player.group.rotation.y=player.facingYaw;
 const playerBase=bases[0];
 function addToSlot(base,def,slotIndex=null){const slot=slotIndex===null?base.slots.find(s=>!s.data):base.slots[slotIndex];if(!slot||slot.data)return false;const g=makeBrainrot(def);g.scale.setScalar(1.22);g.userData.brainrotKind=def.kind;g.position.set(slot.local.x,slot.local.y??1.25,slot.local.z);base.group.add(g);slot.group=g;slot.data=def;slot.bank=0;slot.label.visible=true;return true;}
 function removeSlot(slot){slot.pending=false;if(slot.group){slot.group.parent.remove(slot.group);slot.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});}slot.group=null;slot.data=null;slot.bank=0;}
@@ -312,7 +324,7 @@ function weightedBrainrot(){const weights=[25,18,14,12,9,7,5,3.2,2.2,1.2,.8,.35,
 function spawnBrainrot(){const def=weightedBrainrot();const g=makeBrainrot(def);g.scale.setScalar(.98);g.position.set((Math.random()-.5)*2,0.2,-94);scene.add(g);conveyorItems.push({def,group:g,z:-94,phase:Math.random()*6});}
 
 // ---------- Sound ----------
-let audioCtx=null;function sound(type){try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const ctx=audioCtx,now=ctx.currentTime;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);let f=type==='cash'?880:type==='jump'?240:type==='alarm'?520:type==='laser'?700:type==='slap'?120:420;osc.type=type==='slap'?'sawtooth':'sine';osc.frequency.setValueAtTime(f,now);if(type==='cash')osc.frequency.exponentialRampToValueAtTime(1320,now+.12);if(type==='alarm')osc.frequency.setValueAtTime(720,now+.22);if(type==='slap')osc.frequency.exponentialRampToValueAtTime(55,now+.18);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(type==='alarm'?.12:.08,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+(type==='alarm'?.38:.24));osc.start(now);osc.stop(now+(type==='alarm'?.4:.26));}catch(e){}}
+let audioCtx=null;function sound(type){try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const ctx=audioCtx,now=ctx.currentTime;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);let f=type==='cash'?880:type==='jump'?240:type==='alarm'?520:type==='laser'?700:type==='slap'?120:420;osc.type=type==='slap'?'sawtooth':'sine';osc.frequency.setValueAtTime(f,now);if(type==='cash')osc.frequency.exponentialRampToValueAtTime(1320,now+.12);if(type==='alarm')osc.frequency.setValueAtTime(720,now+.22);if(type==='slap')osc.frequency.exponentialRampToValueAtTime(55,now+.18);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime((type==='alarm'?.12:.08)*masterVolume,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+(type==='alarm'?.38:.24));osc.start(now);osc.stop(now+(type==='alarm'?.4:.26));}catch(e){}}
 
 // ---------- UI helpers ----------
 let toastTimer=0;function toast(s){$('toast').textContent=s;$('toast').classList.add('show');toastTimer=3;}
@@ -475,8 +487,8 @@ function moveBot(bot,dt){if(bot.stunned>0){bot.stunned-=dt;return;}if(bot.freeze
 }
 
 // ---------- Main simulation ----------
-let clock=0,last=performance.now(),lastUi=0,lastSave=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let cameraReady=false;let activePrompt='';
-function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let forward=mobileMove.y,side=mobileMove.x;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;const dir=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,Math.sin(player.yaw));const move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.lengthSq()>1)move.normalize();
+const gameClock=new THREE.Clock();let clock=0,lastUi=0,lastSave=0;const cameraTarget=new THREE.Vector3();const cameraRay=new THREE.Raycaster();let cameraReady=false;let activePrompt='';
+function playerMovement(dt){if(!gameStarted||$('modalWrap').style.display==='grid')return;let forward=mobileMove.y,side=mobileMove.x;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;const dir=new THREE.Vector3(Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,Math.sin(player.yaw));const move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(move.lengthSq()>1)move.normalize();
  let speed=player.speed*(player.carrying?.65:1);if(player.invisible)speed*=2;if(player.selected===9&&player.gears.has(9))speed*=1.5;
  const accel=player.onGround?15:6;player.moveVelocity.x=THREE.MathUtils.damp(player.moveVelocity.x,move.x*speed,accel,dt);player.moveVelocity.z=THREE.MathUtils.damp(player.moveVelocity.z,move.z*speed,accel,dt);
  player.vel.x=player.moveVelocity.x;player.vel.z=player.moveVelocity.z;
@@ -588,12 +600,20 @@ function showRuntimeError(err){
 window.addEventListener('error',e=>showRuntimeError(e.error||new Error(e.message)));
 window.addEventListener('unhandledrejection',e=>showRuntimeError(e.reason||new Error('Unhandled promise rejection')));
 function animate(now){
- requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000||0);last=now;clock+=dt;
+ requestAnimationFrame(animate);const dt=Math.min(gameClock.getDelta(),.05);clock+=dt;
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show');}
- try{playerMovement(dt);updateWorld(dt);updateBaseSystems(dt);updateSteal(dt);updatePrompt();updateCamera(dt);if(clock-lastUi>.25){lastUi=clock;updateUI();}if(clock-lastSave>5){lastSave=clock;saveGameState();}}
+ try{if(gameStarted){playerMovement(dt);updateBaseSystems(dt);updateSteal(dt);updatePrompt();}updateWorld(dt);updateCamera(dt);if(clock-lastUi>.25){lastUi=clock;updateUI();}if(clock-lastSave>5){lastSave=clock;saveGameState();}}
  catch(err){showRuntimeError(err);}
  try{renderer.render(scene,camera);}catch(err){showRuntimeError(err);}
 }
+
+$('playerNameInput').value=initialPrefs.name||'PLAYER';$('baseColorInput').value=initialPrefs.color||'#228fff';$('graphicsInput').value=initialPrefs.graphics||'high';$('cameraSensitivity').value=String(cameraSensitivity);$('volumeLevel').value=String(masterVolume);$('autoCollect').checked=autoCollect;
+const savePrefs=()=>{try{localStorage.setItem('bh3d_prefs',JSON.stringify({name:$('playerNameInput').value.trim().slice(0,16)||'PLAYER',color:$('baseColorInput').value,graphics:$('graphicsInput').value,sensitivity:cameraSensitivity,volume:masterVolume,autoCollect}));}catch{}};
+$('settingsBtn').addEventListener('click',()=>{$('settingsPanel').style.display=$('settingsPanel').style.display==='block'?'none':'block';});
+$('settingsClose').addEventListener('click',()=>{$('settingsPanel').style.display='none';savePrefs();toast('Settings saved');});
+$('cameraSensitivity').addEventListener('input',e=>cameraSensitivity=Number(e.target.value));$('volumeLevel').addEventListener('input',e=>masterVolume=Number(e.target.value));$('autoCollect').addEventListener('change',e=>autoCollect=e.target.checked);
+$('startGame').addEventListener('click',()=>{const name=$('playerNameInput').value.trim().slice(0,16)||'PLAYER',color=$('baseColorInput').value;baseNames[0]=name.toUpperCase();teamColors[0]=new THREE.Color(color).getHex();wallMats[0].color.setHex(teamColors[0]);player.group.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0x228fff)o.material.color.setHex(teamColors[0]);});if(playerBase.label)setSpriteText(playerBase.label,name.toUpperCase()+' · '+fmt(playerBase.income||0)+'/s','#ffffff',18);savePrefs();$('lobby').style.display='none';document.body.classList.add('playing');gameStarted=true;toast('Welcome '+name+'! Your base is ready.');gameClock.getDelta();});
+
 requestAnimationFrame(animate);
 
 // Shop proximity visual marker and occasional instruction
