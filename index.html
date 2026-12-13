@@ -173,10 +173,10 @@ function makeHumanoid(color=0x2389ef){
 }
 function makeBrainrot(def){const g=new THREE.Group();const c=rarityColors[def.rarity];const body=mat(def.kind==='noob'?0xffd84d:def.kind==='frog'?0x58cd65:def.kind==='coffee'?0x9c5b35:def.kind==='log'?0x95613a:def.kind==='shark'?0x338fe7:def.kind==='secret'?0x9c63ff:def.kind==='fridge'?0xe8eff4:def.kind==='bomber'?0x678b55:def.kind==='ballerina'?0xff9fcb:def.kind==='banana'?0xffd84d:def.kind==='tree'?0x755037:def.kind==='cactus'?0x3daa65:0xe3bd49);
  const accent=mat(c,.4,{emissive:c,emissiveIntensity:['Mythic','Brainrot God','Secret'].includes(def.rarity)?.48:.12});
- const face=(x=0,y=1.8,z=.5)=>{box(g,.16,.16,.07,eye,x-.22,y,z,false);box(g,.16,.16,.07,eye,x+.22,y,z,false);box(g,.38,.08,.07,mat(0x4b2424),x,y-.28,z,false)};
- // shared blocky feet / arms
- const torso=box(g,1.25,1.2,.75,body,0,1.35,0);const head=box(g,1.0,.85,.8,body,0,2.38,0);face(0,2.42,.43);
- box(g,.3,.8,.35,body,-.82,1.4,0);box(g,.3,.8,.35,body,.82,1.4,0);box(g,.42,.75,.45,body,-.35,.38,0);box(g,.42,.75,.45,body,.35,.38,0);
+ const face=(x=0,y=1.8,z=.5)=>{sphere(g,.12,white,x-.22,y,z,[1,1,.55]);sphere(g,.12,white,x+.22,y,z,[1,1,.55]);sphere(g,.065,eye,x-.22,y,z+.06);sphere(g,.065,eye,x+.22,y,z+.06);sphere(g,.19,mat(0x4b2424),x,y-.28,z,[1,.28,.4]);};
+ // Shared sculpted organic forms; each named model adds its own signature silhouette.
+ const torso=sphere(g,.72,body,0,1.35,0,[.92,.92,.72]);const head=sphere(g,.52,body,0,2.38,0,[1,.92,.86]);face(0,2.42,.43);
+ cylinder(g,.22,.25,.82,body,-.82,1.4,0,14);cylinder(g,.22,.25,.82,body,.82,1.4,0,14);cylinder(g,.24,.29,.78,body,-.35,.38,0,14);cylinder(g,.24,.29,.78,body,.35,.38,0,14);
  switch(def.kind){
  case'noob':{box(g,.8,.12,.8,mat(0xe34332),0,2.95,0);const pizza=new THREE.Mesh(new THREE.ConeGeometry(.7,.8,3),mat(0xffc34b));pizza.rotation.z=Math.PI/2;pizza.position.set(0,3.1,.1);g.add(pizza);for(let i=0;i<4;i++)sphere(g,.07,mat(0xb42d20),-.22+i*.15,3.1,.35);break}
  case'cactus':{cylinder(g,.3,.4,1.35,mat(0x219653),0,2.5,.28,10);sphere(g,.35,mat(0x229f57),-.85,2.4,0,[1,1,.5]);sphere(g,.35,mat(0x229f57),.85,2.4,0,[1,1,.5]);box(g,.18,.7,.18,mat(0x219653),-.45,2.25,.2);box(g,.18,.7,.18,mat(0x219653),.45,2.25,.2);box(g,.8,.2,.8,mat(0xe0aa50),0,.1,.2);break}
@@ -198,14 +198,14 @@ function makeBrainrot(def){const g=new THREE.Group();const c=rarityColors[def.ra
 }
 
 // ---------- Player, bots, slots ----------
-const player={group:makeHumanoid(0x228fff),pos:new THREE.Vector3(-32,0,-60),vel:new THREE.Vector3(),yaw:Math.PI/2,pitch:.22,speed:10,jump:0,onGround:true,carrying:null,selected:1,gears:new Set([1]),cooldowns:{},invisible:false,stunned:0};scene.add(player.group);player.group.position.copy(player.pos);
+const player={group:makeHumanoid(0x228fff),pos:new THREE.Vector3(-32,.8,-60),vel:new THREE.Vector3(),yaw:Math.PI/2,pitch:.22,speed:10,jump:0,onGround:true,carrying:null,selected:1,gears:new Set([1]),cooldowns:{},invisible:false,stunned:0};scene.add(player.group);player.group.position.copy(player.pos);
 const playerBase=bases[0];
 function addToSlot(base,def,slotIndex=null){const slot=slotIndex===null?base.slots.find(s=>!s.data):base.slots[slotIndex];if(!slot||slot.data)return false;const g=makeBrainrot(def);g.position.set(slot.local.x,slot.local.y??1.25,slot.local.z);base.group.add(g);slot.group=g;slot.data=def;slot.bank=0;slot.label.visible=true;return true;}
 function removeSlot(slot){slot.pending=false;if(slot.group){slot.group.parent.remove(slot.group);slot.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});}slot.group=null;slot.data=null;slot.bank=0;}
 function firstEmpty(base){return base.slots.find(s=>!s.data&&!s.pending)}
 
 const bots=[];
-for(let i=1;i<8;i++){const b=bases[i];const bot={base:b,group:makeHumanoid(teamColors[i]),pos:new THREE.Vector3(b.x+(i<4?-5:5),0,b.z+6),target:null,mode:'idle',timer:8+Math.random()*10,stealTimer:0,carrying:null,stunned:0,freeze:0,coins:b.coins};scene.add(bot.group);bot.group.position.copy(bot.pos);b.bot=bot;bots.push(bot);}
+for(let i=1;i<8;i++){const b=bases[i];const bot={base:b,group:makeHumanoid(teamColors[i]),pos:new THREE.Vector3(b.x+(i<4?-5:5),.8,b.z+6),target:null,mode:'idle',timer:8+Math.random()*10,stealTimer:0,carrying:null,stunned:0,freeze:0,coins:b.coins};scene.add(bot.group);bot.group.position.copy(bot.pos);b.bot=bot;bots.push(bot);}
 // Seed small starter collections for rivals so the bases are alive
 [1,3,0,2,4,1,2].forEach((ix,i)=>{const def=brainrots[ix];addToSlot(bases[i+1],def,0);});
 
@@ -315,7 +315,7 @@ function playerMovement(dt){if($('modalWrap').style.display==='grid')return;let 
  for(const b of bases){if(b.id===0||b.lockedUntil<=clock)continue;const edge=b.x<0?b.x+13:b.x-13;const crossed=(b.x<0?next.x<edge:next.x>edge)&&Math.abs(next.z-b.z)<5.7&&Math.abs(player.pos.x-edge)<1.8;if(crossed)next.x=player.pos.x;}
  player.pos.x=next.x;player.pos.z=next.z;
  if(jumpPressed&&player.onGround){player.vel.y=player.selected===4?17:9.5;player.onGround=false;sound('jump');}jumpPressed=false;
- player.vel.y-=28*dt*(player.selected===4?.58:1);player.pos.y+=player.vel.y*dt;const upperFloor=playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.8&&Math.abs(player.pos.z-playerBase.z)<12.8&&player.pos.y>=7.25&&player.pos.y<=8.2&&player.vel.y<0;if(upperFloor){player.pos.y=7.58;player.vel.y=0;player.onGround=true;}if(player.pos.y<=0){player.pos.y=0;player.vel.y=0;player.onGround=true;}
+ player.vel.y-=28*dt*(player.selected===4?.58:1);player.pos.y+=player.vel.y*dt;const upperFloor=playerBase.level2&&Math.abs(player.pos.x-playerBase.x)<11.8&&Math.abs(player.pos.z-playerBase.z)<12.8&&player.pos.y>=7.25&&player.pos.y<=8.2&&player.vel.y<0;if(upperFloor){player.pos.y=7.58;player.vel.y=0;player.onGround=true;}let floorY=0;for(const base of bases){if(Math.abs(player.pos.x-base.x)<14&&Math.abs(player.pos.z-base.z)<15)floorY=.8;}if(player.pos.y<=floorY){player.pos.y=floorY;player.vel.y=0;player.onGround=true;}
  player.group.position.set(player.pos.x,player.pos.y,player.pos.z);player.group.rotation.y=player.yaw;
 }
 function updatePrompt(){const p=player.pos;let prompt='';if(dist2(p,shopGroup.position)<9)prompt='[E] OPEN GEAR SHOP';else if(dist2(p,fuseGroup.position)<7)prompt='[E] FUSE BRAINROTS';else{let best=null,bd=5.2;for(const item of conveyorItems){const d=dist2(p,item.group.position);if(d<bd){bd=d;best=item;}}if(best)prompt=`[E] BUY ${best.def.name} · ${fmt(best.def.cost)}`;else if(stealTarget&&eHeld)prompt='HOLD E · STEALING…';else{for(const b of bases.slice(1)){if(b.lockedUntil>clock)continue;for(const s of b.slots){if(!s.data)continue;const wp=s.group.getWorldPosition(new THREE.Vector3());const d=dist2(p,wp);if(d<4.4){prompt=`[E] HOLD TO STEAL ${s.data.name}`;break;}}if(prompt)break;}}}
