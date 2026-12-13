@@ -84,7 +84,7 @@ const fmt=n=>{if(n>=1e9)return '$'+(n/1e9).toFixed(2).replace(/\.00$/,'')+'B';if
 
 // ---------- Three.js scene ----------
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed4f5);scene.fog=new THREE.FogExp2(0x9bdcf7,.0018);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);let camDistance=10;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x87ceeb,0x3e7b3e,.85));scene.add(new THREE.AmbientLight(0xffffff,.35));
 const sun=new THREE.DirectionalLight(0xfff8e7,2.2);sun.position.set(60,100,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-145;sun.shadow.camera.right=145;sun.shadow.camera.top=145;sun.shadow.camera.bottom=-145;sun.shadow.bias=-.00015;scene.add(sun);
@@ -430,7 +430,7 @@ window.addEventListener('pointerup',()=>{mouseDown=false;orbiting=false;});
 window.addEventListener('pointercancel',()=>{mouseDown=false;orbiting=false;});
 renderer.domElement.addEventListener('pointermove',e=>{if(orbiting){const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;player.yaw-=dx*.004;player.pitch=THREE.MathUtils.clamp(player.pitch+dy*.003,-.26,1.3);lastPointer={x:e.clientX,y:e.clientY};}});
 // Wheel zoom
-let camDistance=10;window.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.clamp(camDistance+Math.sign(e.deltaY),1.5,24);},{passive:true});
+window.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.clamp(camDistance+Math.sign(e.deltaY),1.5,24);},{passive:true});
 function dist2(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
 function tryInteract(){if($('modalWrap').style.display==='grid')return;const p=player.pos;
  if(dist2(p,shopGroup.position)<9){shopUI();return;}
