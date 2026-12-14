@@ -997,8 +997,7 @@
         silver:     new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 }),
         grey:       new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 }),
         dark:       new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 }),
-        coffeeFoam: new THREE.MeshStandardMaterial({ color: 0xc89d7c, roughness: 0.6 }),
-        espresso:   new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.45 }),
+        coffeeFoam: new THREE.MeshStandardMaterial({ color: 0xc89d7c, roughness: 0.6 }),        espresso:   new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.45 }),
         cheese:     new THREE.MeshStandardMaterial({ map: this.textures.cheese, roughness: 0.45 }),
         cow:        new THREE.MeshStandardMaterial({ map: this.textures.cow, roughness: 0.5 }),
         melon:      new THREE.MeshStandardMaterial({ map: this.textures.melon, roughness: 0.45 }),
@@ -1997,8 +1996,7 @@
           addEyes(body, 0, 1.32, 0.46, 0.16, 0.09); addMouth(body, 0, 1.1, 0.47, 0.22, 'smile'); break;
         }
         case 63: { // Sigma Boy: young Roblox character, modern hair, dark sunglasses, dark jacket, serious sigma face
-          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 0.48), S.dark); torso.position.y = 1.0; body.add(torso);
-          const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), S.tan); head.position.y = 1.76; body.add(head);
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 0.48), S.dark); torso.position.y = 1.0; body.add(torso);          const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), S.tan); head.position.y = 1.76; body.add(head);
           const hair = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.22, 0.62), S.dark); hair.position.set(0, 2.08, -0.02); body.add(hair);
           const shades = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.15, 0.12), S.dark); shades.position.set(0, 1.8, 0.29); body.add(shades);
           addRobloxLimbs(body, S.dark, S.blue, S.white, 0.58, 1.32, 0.52);
@@ -2997,8 +2995,7 @@
       ProceduralAssets.init();
       this.setGraphics('medium');
       this.buildWorld();
-      this.initPools();
-      window.addEventListener('resize', () => this.onResize());
+      this.initPools();      window.addEventListener('resize', () => this.onResize());
       this.onResize();
     },
     setGraphics(level) {
@@ -3997,8 +3994,7 @@
       document.getElementById(id).classList.add('open');
       if (document.pointerLockElement) document.exitPointerLock();
     },
-    buildHotbar() {
-      const hb = document.getElementById('hotbar'); hb.innerHTML = '';
+    buildHotbar() {      const hb = document.getElementById('hotbar'); hb.innerHTML = '';
       WEAPONS.forEach((w, idx) => {
         const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'slot-btn'; btn.dataset.wid = w.id; btn.title = w.name;
         const keyLabel = idx < 9 ? String(idx + 1) : idx === 9 ? '0' : idx === 10 ? 'Q' : 'R';
@@ -4997,8 +4993,7 @@
     _applyTargetFullV2.call(this,key);
     const v=this.getLayoutValue(key),xr=document.getElementById('ui-x-range'),yr=document.getElementById('ui-y-range');
     if(xr)xr.value=v.x||0;if(yr)yr.value=v.y||0;
-  };
-  Enhancements.discoverAllUIControls=function(){
+  };  Enhancements.discoverAllUIControls=function(){
     if(!this._uiLayoutLoaded){this.readLayout();this._uiLayoutLoaded=true;}
     this.uiTargets=this.uiTargets.filter(([s])=>isEditableUIKey(s));const known=new Set(this.uiTargets.map(item=>item[0]));
     const controls=Array.from(document.querySelectorAll('#hud button,#touch-controls button,#hotbar button,#desktop-prompt')).filter(el=>el.id!=='btn-open-settings'&&!el.closest('.modal-backdrop'));
