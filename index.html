@@ -536,13 +536,27 @@
         </div>
         <div class="event-grid" id="admin-event-grid"></div>
       </div>
+      <div id="admin-rebirth-controls" style="margin:10px 0;padding:10px;border:1px solid rgba(250,204,21,.3);border-radius:12px;background:rgba(250,204,21,.055);">
+        <div style="font-size:13px;font-weight:900;color:#fde68a;margin-bottom:8px;">👑 تحكم Rebirth للاعب الحالي</div>
+        <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+          <label for="admin-rebirth-value" style="font-size:11px;color:#cbd5e1;">المستوى (0–21)</label>
+          <input id="admin-rebirth-value" class="text-input" type="number" min="0" max="21" step="1" value="0" style="width:86px;padding:7px;">
+          <button type="button" class="mini-btn" id="btn-admin-set-rebirth">تطبيق المستوى</button>
+          <button type="button" class="mini-btn" id="btn-admin-max-rebirth" style="background:rgba(16,185,129,.18);border-color:#10b981;color:#6ee7b7;">منح كل Rebirth</button>
+          <button type="button" class="mini-btn" id="btn-admin-reset-rebirth" style="background:rgba(239,68,68,.16);border-color:#ef4444;color:#fca5a5;">إزالة كل Rebirth</button>
+        </div>
+        <div id="admin-rebirth-status" style="font-size:11px;color:#94a3b8;margin-top:7px;">المستوى الحالي: R0 · الخانات المفتوحة: 10/30</div>
+      </div>
       <div id="admin-weapon-controls" style="margin:10px 0;padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.045);">
         <div style="font-size:13px;font-weight:900;color:#fde68a;margin-bottom:8px;">🎁 أدوات الأدمن</div>
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
           <select id="admin-weapon-select" class="text-input" style="flex:1;min-width:150px;padding:8px;"></select>
           <button type="button" class="mini-btn" id="btn-admin-give-weapon">إعطاء السلاح</button>
           <button type="button" class="mini-btn" id="btn-admin-give-all-weapons">إعطاء كل الأسلحة</button>
+          <button type="button" class="mini-btn" id="btn-admin-remove-weapon">سحب السلاح المحدد</button>
+          <button type="button" class="mini-btn" id="btn-admin-remove-all-weapons" style="background:rgba(239,68,68,.16);border-color:#ef4444;color:#fca5a5;">سحب كل الأسلحة</button>
         </div>
+        <div style="font-size:10px;color:#94a3b8;margin-top:6px;">عند سحب الكل يبقى المضرب الأساسي حتى لا يصبح اللاعب بلا أداة.</div>
       </div>
       <div id="admin-list" style="max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-left:4px;"></div>
     </div>
@@ -983,8 +997,7 @@
         tan:        new THREE.MeshStandardMaterial({ color: 0xd7a86e, roughness: 0.55 }),
         wood:       new THREE.MeshStandardMaterial({ map: this.textures.wood, roughness: 0.7 }),
         green:      new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.5 }),
-        darkGreen:  new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.55 }),
-        olive:      new THREE.MeshStandardMaterial({ color: 0x4d5d33, roughness: 0.6 }),
+        darkGreen:  new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.55 }),        olive:      new THREE.MeshStandardMaterial({ color: 0x4d5d33, roughness: 0.6 }),
         white:      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }),
         cream:      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 }),
         red:        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 }),
@@ -997,7 +1010,8 @@
         silver:     new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 }),
         grey:       new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 }),
         dark:       new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 }),
-        coffeeFoam: new THREE.MeshStandardMaterial({ color: 0xc89d7c, roughness: 0.6 }),        espresso:   new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.45 }),
+        coffeeFoam: new THREE.MeshStandardMaterial({ color: 0xc89d7c, roughness: 0.6 }),
+        espresso:   new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.45 }),
         cheese:     new THREE.MeshStandardMaterial({ map: this.textures.cheese, roughness: 0.45 }),
         cow:        new THREE.MeshStandardMaterial({ map: this.textures.cow, roughness: 0.5 }),
         melon:      new THREE.MeshStandardMaterial({ map: this.textures.melon, roughness: 0.45 }),
@@ -1982,8 +1996,7 @@
           const rice = new THREE.Mesh(new THREE.CylinderGeometry(0.51, 0.51, 1.18, 12), S.white); rice.position.y = 1.05; body.add(rice);
           const core = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.21, 10), S.orange); core.position.y = 1.05; body.add(core);
           addRobloxLimbs(body, S.orange, S.dark, S.white, 0.56, 1.1, 0.45);
-          addEyes(body, 0, 1.25, 0.52, 0.18, 0.09); addMouth(body, 0, 1.0, 0.53, 0.24, 'tongue'); break;
-        }
+          addEyes(body, 0, 1.25, 0.52, 0.18, 0.09); addMouth(body, 0, 1.0, 0.53, 0.24, 'tongue'); break;        }
         case 61: { // Quivioli Ameleonni: green chameleon rotating eyes + curled tongue + hairy kiwi body
           const kiwi = new THREE.Mesh(new THREE.SphereGeometry(0.56, 12, 10), S.brown); kiwi.scale.set(0.95, 1.15, 0.9); kiwi.position.y = 1.02; body.add(kiwi);
           const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.46, 0.68), S.green); head.position.set(0, 1.65, 0.15); body.add(head);
@@ -1996,7 +2009,8 @@
           addEyes(body, 0, 1.32, 0.46, 0.16, 0.09); addMouth(body, 0, 1.1, 0.47, 0.22, 'smile'); break;
         }
         case 63: { // Sigma Boy: young Roblox character, modern hair, dark sunglasses, dark jacket, serious sigma face
-          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 0.48), S.dark); torso.position.y = 1.0; body.add(torso);          const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), S.tan); head.position.y = 1.76; body.add(head);
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 0.48), S.dark); torso.position.y = 1.0; body.add(torso);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), S.tan); head.position.y = 1.76; body.add(head);
           const hair = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.22, 0.62), S.dark); hair.position.set(0, 2.08, -0.02); body.add(hair);
           const shades = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.15, 0.12), S.dark); shades.position.set(0, 1.8, 0.29); body.add(shades);
           addRobloxLimbs(body, S.dark, S.blue, S.white, 0.58, 1.32, 0.52);
@@ -2981,8 +2995,7 @@
     graphics: 'medium', started: false,
 
     init() {
-      const canvas = document.getElementById('game-canvas');
-      this.scene = new THREE.Scene();
+      const canvas = document.getElementById('game-canvas');      this.scene = new THREE.Scene();
       this.scene.fog = new THREE.FogExp2(0xc7e9fb, 0.0022);
       this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 520);
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -2995,7 +3008,8 @@
       ProceduralAssets.init();
       this.setGraphics('medium');
       this.buildWorld();
-      this.initPools();      window.addEventListener('resize', () => this.onResize());
+      this.initPools();
+      window.addEventListener('resize', () => this.onResize());
       this.onResize();
     },
     setGraphics(level) {
@@ -3038,23 +3052,23 @@
           puff.position.set((j - 1) * 4.5, Math.random() * 1.5, (Math.random() - 0.5) * 3);
           puff.scale.y = 0.65; cg.add(puff);
         }
-        cg.position.set((Math.random() - 0.5) * 260, 62 + Math.random() * 20, (Math.random() - 0.5) * 260);
+        cg.position.set((Math.random() - 0.5) * 230, 62 + Math.random() * 20, (Math.random() - 0.5) * 230);
         this.scene.add(cg); this.clouds.push(cg);
       }
 
-      // 260x260 Grass Floor
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), ProceduralAssets.materials.grass);
+      // 230x230 Grass Floor — tighter playable footprint.
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(230, 230), ProceduralAssets.materials.grass);
       ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; this.scene.add(ground);
 
       const cliffMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
-      [[0,18,-134,276,36,8],[0,18,134,276,36,8],[-134,18,0,8,36,268],[134,18,0,8,36,268]].forEach(([x,y,z,w,h,d]) => {
+      [[0,18,-118,242,36,8],[0,18,118,242,36,8],[-118,18,0,8,36,236],[118,18,0,8,36,236]].forEach(([x,y,z,w,h,d]) => {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), cliffMat); m.position.set(x,y,z); m.receiveShadow = true; this.scene.add(m);
       });
 
       // Decorative Trees around outer perimeter
       for (let i = 0; i < 20; i++) {
-        const tx = (i % 2 === 0 ? -1 : 1) * (88 + Math.random() * 34);
-        const tz = -115 + i * 12;
+        const tx = (i % 2 === 0 ? -1 : 1) * (84 + Math.random() * 22);
+        const tz = -102 + i * 10.2;
         const tree = new THREE.Group(); tree.position.set(tx, 0, tz);
         const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 4, 8), ProceduralAssets.shared.brown); tr.position.y = 2; tree.add(tr);
         const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8, 0), ProceduralAssets.shared.green); lf.position.y = 5.2; tree.add(lf);
@@ -3117,25 +3131,26 @@
       this.fusePos = new THREE.Vector3(0, 0, 102.5);
 
       // 8 Spacious Houses at X = ±58, Z = -63, -21, +21, +63 + Stone Walkways
-      const zCoords = [-63, -21, 21, 63]; let hIdx = 0;
-      [-58, 58].forEach(hx => zCoords.forEach(hz => {
+      const zCoords = [-72, -24, 24, 72]; let hIdx = 0;
+      [-61, 61].forEach(hx => zCoords.forEach(hz => {
         const facingDir = hx < 0 ? 1 : -1;
         this.houses.push(this.buildHouse(hIdx, hx, hz, facingDir, HOUSE_COLORS[hIdx % HOUSE_COLORS.length]));
         // Stone Walkway connecting house entrance (X=±43) to central conveyor (X=±6)
-        const walkW = 37;
+        const walkW = 43;
         const walk = new THREE.Mesh(new THREE.BoxGeometry(walkW, 0.14, 7), ProceduralAssets.materials.stone);
-        walk.position.set(hx < 0 ? -24.5 : 24.5, 0.07, hz);
+        walk.position.set(hx < 0 ? -26 : 26, 0.07, hz);
         walk.receiveShadow = true;
         this.scene.add(walk);
         hIdx++;
       }));
     },
     buildHouse(idx, x, z, facingDir, colorObj) {
+      const colliderStart = this.wallColliders.length;
       const group = new THREE.Group(); group.position.set(x, 0, z);
       group.rotation.y = facingDir > 0 ? Math.PI / 2 : -Math.PI / 2;
       this.scene.add(group);
 
-      const wallMat = new THREE.MeshStandardMaterial({ color: colorObj.hex, roughness: 0.5 });
+      const wallMat = new THREE.MeshPhysicalMaterial({ color: colorObj.hex, transparent: true, opacity: 0.24, roughness: 0.12, metalness: 0.06, transmission: 0.16, thickness: 0.08, side: THREE.DoubleSide, depthWrite: false });
       const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
       const glassMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.35, roughness: 0.1 });
 
@@ -3218,6 +3233,7 @@
         setColor(hex) { this.wallMat.color.setHex(hex); }
       };
       addLocalBox(0, 14.4, 10, 1.4, 'gate', houseObj);
+      for (let ci = colliderStart; ci < this.wallColliders.length; ci++) this.wallColliders[ci].houseRef = houseObj;
       return houseObj;
     },
     initPools() {
@@ -3313,8 +3329,8 @@
         ent.y = floorY; ent.vy = 0; ent.onGround = true;
       } else ent.onGround = false;
 
-      let nx = Math.max(-128, Math.min(128, ent.x + ent.vx * dt));
-      let nz = Math.max(-128, Math.min(128, ent.z + ent.vz * dt));
+      let nx = Math.max(-112, Math.min(112, ent.x + ent.vx * dt));
+      let nz = Math.max(-112, Math.min(112, ent.z + ent.vz * dt));
       const r = 1.05;
       for (const col of Engine.wallColliders) {
         if (col.tag === 'gate' && (!col.houseRef || col.houseRef.lockTimer <= 0 || col.houseRef === ent.house)) continue;
@@ -3978,8 +3994,7 @@
       document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('open')));
       document.getElementById('set-sens').addEventListener('input', e => Engine.camState.sens = parseFloat(e.target.value));
       document.getElementById('set-vol').addEventListener('input', e => AudioSynth.volume = parseFloat(e.target.value));
-      document.getElementById('set-autocollect').addEventListener('change', e => this.autoCollect = e.target.checked);
-      document.getElementById('btn-do-fuse').addEventListener('click', () => Game.executeFuse());
+      document.getElementById('set-autocollect').addEventListener('change', e => this.autoCollect = e.target.checked);      document.getElementById('btn-do-fuse').addEventListener('click', () => Game.executeFuse());
 
       const dp = document.getElementById('desktop-prompt');
       dp.addEventListener('mousedown', () => {
@@ -3994,7 +4009,8 @@
       document.getElementById(id).classList.add('open');
       if (document.pointerLockElement) document.exitPointerLock();
     },
-    buildHotbar() {      const hb = document.getElementById('hotbar'); hb.innerHTML = '';
+    buildHotbar() {
+      const hb = document.getElementById('hotbar'); hb.innerHTML = '';
       WEAPONS.forEach((w, idx) => {
         const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'slot-btn'; btn.dataset.wid = w.id; btn.title = w.name;
         const keyLabel = idx < 9 ? String(idx + 1) : idx === 9 ? '0' : idx === 10 ? 'Q' : 'R';
@@ -4235,7 +4251,7 @@
         carrying: null, animSeed: Math.random() * 10, aiTimer: Math.random() * 2, aiState: 'PATROL_CENTER', aiTarget: null,
         getTotalIncome() {
           const mult = rebirthMult(this.rebirth); let sum = 0;
-          for (const p of this.house.pedestals) if (p.brainrot) sum += p.brainrot.income;
+          for (const p of this.house.pedestals) if (p.brainrot && p.index < unlockedPedestalLimit(this.rebirth)) sum += p.brainrot.income;
           return sum * mult * (EventSystem.active ? EventSystem.getIncomeMult() : 1);
         }
       };
@@ -4464,6 +4480,25 @@
         const target = wp.route[Math.min(wp.routeIndex || 0, wp.route.length - 1)];
         const dx = target.x - wp.mesh.position.x, dz = target.z - wp.mesh.position.z;
         const d = Math.hypot(dx, dz);
+        // The lower-foot hitbox crossing the x1.0 pad completes delivery immediately.
+        wp.house.group.updateMatrixWorld(true);
+        const footLocal = wp.house.group.worldToLocal(new THREE.Vector3(wp.mesh.position.x, 0, wp.mesh.position.z));
+        if (Math.abs(footLocal.x) <= 5.2 && Math.abs(footLocal.z - 19.5) <= 2.35) {
+          Engine.scene.remove(wp.mesh);
+          let landedPed = wp.ped;
+          if (landedPed.brainrot) {
+            const reserved = new Set(Engine.walkingPurchases.filter((other,j) => j !== i && other.house === wp.house).map(other => other.ped));
+            landedPed = wp.house.pedestals.find(p => p.index < unlockedPedestalLimit(wp.house.owner?.rebirth || 0) && !p.brainrot && !reserved.has(p)) || null;
+          }
+          if (landedPed) {
+            this.placeBrainrotInPedestal(wp.house, landedPed, wp.def);
+            Engine.spawnSparks(landedPed.worldPedPos.x, 1.5, landedPed.worldPedPos.z, RARITIES[wp.def.rarity].color, 16);
+            if (wp.house.owner?.isPlayer) { AudioSynth.cash(); UIManager.toast(`🏠 دخل ${wp.def.name} مربع x1.0 ووصل فوراً إلى خانته!`); }
+          }
+          Engine.walkingPurchases.splice(i, 1);
+          SaveSystem.save(this.player, this.player.house);
+          continue;
+        }
         if (d < 0.9) {
           if ((wp.routeIndex || 0) < wp.route.length - 1) { wp.routeIndex = (wp.routeIndex || 0) + 1; }
           else {
@@ -4495,7 +4530,7 @@
           if (h.lockTimer <= 0) { h.laserGroup.visible = false; h.lockBtnMat.color.setHex(0x00e676); h.lockBtnMat.emissive.setHex(0x00c853); h.lockBtn.position.y = 0.82; h.updateSign(); }
         }
         const mult = (h.owner ? rebirthMult(h.owner.rebirth) : 1) * EventSystem.getIncomeMult();
-        for (const p of h.pedestals) if (p.brainrot) { p.storedCash += p.brainrot.income * mult * dt; AnimationSystem.updateBrainrotIdle(p.mesh, t + p.index, dt); }
+        for (const p of h.pedestals) if (p.brainrot && p.index < unlockedPedestalLimit(h.owner?.rebirth || 0)) { p.storedCash += p.brainrot.income * mult * dt; AnimationSystem.updateBrainrotIdle(p.mesh, t + p.index, dt); }
       }
 
       for (let i = Engine.traps.length - 1; i >= 0; i--) {
@@ -4546,7 +4581,7 @@
             if (empty) { this.placeBrainrotInPedestal(ent.house, empty, def); if (ent.isPlayer) { AudioSynth.cash(); UIManager.toast(`🎉 تم إيداع ${def.name} في بيتك!`); } }
           }
           if (!ent.isPlayer || UIManager.autoCollect) {
-            for (const p of ent.house.pedestals) if (p.brainrot && p.storedCash >= 1 && Math.hypot(ent.x - p.worldPadPos.x, ent.z - p.worldPadPos.z) < 2.2) {
+            for (const p of ent.house.pedestals) if (p.brainrot && p.index < unlockedPedestalLimit(ent.rebirth) && p.storedCash >= 1 && Math.hypot(ent.x - p.worldPadPos.x, ent.z - p.worldPadPos.z) < 2.2) {
               const amt = Math.floor(p.storedCash); ent.cash += amt; p.storedCash -= amt;
               if (ent.isPlayer) { AudioSynth.cash(); Engine.spawnCashPopup(p.worldPadPos.x, 1.2, p.worldPadPos.z, `+${fmtMoney(amt)}`); }
             }
@@ -4958,8 +4993,7 @@
       const count=btn.querySelector('[data-slot-count]');
       if(wid==='trap'){if(count)count.textContent=`${left}/3`;btn.title=`${w.name} — ${left} فخ متاح`;}
       else if(count)count.textContent='';
-    });
-  };
+    });  };
 
   // Reusable layout editor: every individual action button and every tool slot
   // has its own saved transform, not only its containing panel.
@@ -4993,7 +5027,8 @@
     _applyTargetFullV2.call(this,key);
     const v=this.getLayoutValue(key),xr=document.getElementById('ui-x-range'),yr=document.getElementById('ui-y-range');
     if(xr)xr.value=v.x||0;if(yr)yr.value=v.y||0;
-  };  Enhancements.discoverAllUIControls=function(){
+  };
+  Enhancements.discoverAllUIControls=function(){
     if(!this._uiLayoutLoaded){this.readLayout();this._uiLayoutLoaded=true;}
     this.uiTargets=this.uiTargets.filter(([s])=>isEditableUIKey(s));const known=new Set(this.uiTargets.map(item=>item[0]));
     const controls=Array.from(document.querySelectorAll('#hud button,#touch-controls button,#hotbar button,#desktop-prompt')).filter(el=>el.id!=='btn-open-settings'&&!el.closest('.modal-backdrop'));
@@ -5046,9 +5081,13 @@
     Engine.scene.add(box);
     const boxTimer = setInterval(() => box.update(), 40);
     setTimeout(() => { clearInterval(boxTimer); Engine.scene.remove(box); }, 1300);
-    target.stunTimer = Math.max(target.stunTimer || 0, 0.9);
-    const dx = target.x - ent.x, dz = target.z - ent.z, d = Math.hypot(dx, dz) || 1;
-    target.vx = (dx / d) * 6; target.vz = (dz / d) * 6;
+    // Laser hit uses the same full-body launch and recovery as physical weapon hits.
+    if (typeof this.startRagdoll === 'function') this.startRagdoll(target, ent, 1.0);
+    else {
+      target.stunTimer = Math.max(target.stunTimer || 0, 1.0);
+      const dx = target.x - ent.x, dz = target.z - ent.z, d = Math.hypot(dx, dz) || 1;
+      target.vx = (dx / d) * 17.5; target.vz = (dz / d) * 17.5; target.vy = 8;
+    }
     Engine.spawnSparks(target.x, (target.y || 0) + 1.8, target.z, 0xff1744, 16);
     AudioSynth.laser();
     if (ent.isPlayer) { this.hitstopTimer = 0.03; Engine.camState.shake = 0.4; UIManager.toast(`👁️ قفل الليزر على ${target.name || 'الهدف'}`); }
@@ -5685,6 +5724,23 @@
   const _buildHouseThreeFloorBase = Engine.buildHouse;
   Engine.buildHouse = function(idx, x, z, facingDir, colorObj) {
     const house = _buildHouseThreeFloorBase.call(this, idx, x, z, facingDir, colorObj);
+    // Slightly larger house footprint; colliders and world-space pedestal points follow it.
+    const HOUSE_FOOTPRINT_SCALE = 1.07;
+    house.group.scale.set(HOUSE_FOOTPRINT_SCALE, 1, HOUSE_FOOTPRINT_SCALE);
+    house.group.updateMatrixWorld(true);
+    for (const col of Engine.wallColliders) if (col.houseRef === house) {
+      col.minX = house.x + (col.minX - house.x) * HOUSE_FOOTPRINT_SCALE;
+      col.maxX = house.x + (col.maxX - house.x) * HOUSE_FOOTPRINT_SCALE;
+      col.minZ = house.z + (col.minZ - house.z) * HOUSE_FOOTPRINT_SCALE;
+      col.maxZ = house.z + (col.maxZ - house.z) * HOUSE_FOOTPRINT_SCALE;
+    }
+    for (const ped of house.pedestals) {
+      ped.group.getWorldPosition(ped.worldPedPos);
+      const padLocal = ped.floorNumber ? new THREE.Vector3(0, .06, 0) : new THREE.Vector3(-(ped.index < 5 ? -1 : 1) * 2.5, .06, 0);
+      ped.worldPadPos.copy(ped.group.localToWorld(padLocal));
+    }
+    house.group.updateMatrixWorld(true);
+    if (house.lockBtn) house.lockBtn.getWorldPosition(house.lockWorldPos);
     // Remove the old single-storey roof and hide the old placeholder mezzanine.
     const roof = house.group.children.find(o => o.isMesh && o.geometry?.parameters &&
       Math.abs((o.geometry.parameters.width || 0)-28)<0.02 &&
@@ -5699,15 +5755,51 @@
     const floor2 = new THREE.Group(); floor2.name='second-floor-unlock-R2'; house.group.add(floor2);
     const floor3 = new THREE.Group(); floor3.name='third-floor-unlock-R12'; house.group.add(floor3);
     const floorMat = ProceduralAssets.materials.marble;
-    const deck2 = new THREE.Mesh(new THREE.BoxGeometry(27.8,0.42,29.5),floorMat);
-    deck2.position.set(0,FLOOR2_Y-0.21,0); deck2.receiveShadow=true; deck2.castShadow=true; house.group.add(deck2);
-    const deck3 = new THREE.Mesh(new THREE.BoxGeometry(27.8,0.42,29.5),floorMat);
-    deck3.position.set(0,FLOOR3_Y-0.21,0); deck3.receiveShadow=true; deck3.castShadow=true; floor2.add(deck3);
+    const addDeckWithStairOpening = (parent, y, stairX) => {
+      const slabMat = floorMat, outerX = 13.9, outerZ = 14.75, halfHoleX = 2.4;
+      const holeBack = -7.8, holeFront = 10.9;
+      const leftEnd = stairX - halfHoleX, rightStart = stairX + halfHoleX;
+      const pieces = [
+        {w:leftEnd + outerX,d:outerZ*2,x:(-outerX + leftEnd)/2,z:0},
+        {w:outerX - rightStart,d:outerZ*2,x:(rightStart + outerX)/2,z:0},
+        {w:outerX*2,d:outerZ-holeFront,x:0,z:(holeFront+outerZ)/2},
+        {w:outerX*2,d:holeBack+outerZ,x:0,z:(holeBack-outerZ)/2}
+      ];
+      for (const piece of pieces) {
+        if (piece.w <= .05 || piece.d <= .05) continue;
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(piece.w,.42,piece.d),slabMat);
+        panel.position.set(piece.x,y-.21,piece.z); panel.receiveShadow=true; panel.castShadow=true; parent.add(panel);
+      }
+    };
+    addDeckWithStairOpening(house.group,FLOOR2_Y,10.35);
+    addDeckWithStairOpening(floor2,FLOOR3_Y,-10.35);
     const roof3 = new THREE.Mesh(new THREE.BoxGeometry(28,0.5,30),new THREE.MeshStandardMaterial({color:0x263449,roughness:0.45,metalness:0.25}));
     roof3.position.set(0,FLOOR_TOP,0); roof3.castShadow=true; floor3.add(roof3);
     addUpperGlassStory(house,floor2,FLOOR2_Y,FLOOR3_Y,2);
     addUpperGlassStory(house,floor3,FLOOR3_Y,FLOOR_TOP,3);
 
+    // Dark metal mullions keep the ground-floor glass façade framed, not a solid glass box.
+    const groundFrame = new THREE.MeshStandardMaterial({ color:0x27364a, metalness:0.58, roughness:0.3 });
+    for (const zSide of [-14.05, 14.05]) for (const fx of [-7.0, 0, 7.0]) {
+      if (zSide > 0 && Math.abs(fx) < 4.8) continue; // leave the front doorway open
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.18, 10.8, .2), groundFrame);
+      post.position.set(fx, 5.5, zSide); post.castShadow = true; house.group.add(post);
+    }
+    for (const xSide of [-13.05, 13.05]) for (const fz of [-7.0, 0, 7.0]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.2, 10.8, .18), groundFrame);
+      post.position.set(xSide, 5.5, fz); post.castShadow = true; house.group.add(post);
+    }
+    const groundRail = new THREE.MeshStandardMaterial({ color:0x334155, metalness:.5, roughness:.36 });
+    for (const y of [.55, 5.5, 10.8]) {
+      const backRail = new THREE.Mesh(new THREE.BoxGeometry(27.2,.16,.18), groundRail);
+      backRail.position.set(0,y,-14.05); house.group.add(backRail);
+      for (const xSide of [-13.05,13.05]) {
+        const sideRail = new THREE.Mesh(new THREE.BoxGeometry(.18,.16,27.2),groundRail);
+        sideRail.position.set(xSide,y,0); house.group.add(sideRail);
+      }
+    }
+
+    // Floor decks are split around the stairwells so the stairs remain usable.
     // Stair 1: on the RIGHT wall. Stair 2: internal stair in floor 2, on the LEFT.
     const stair2 = addStaircase(floor2,10.35,10.0,-6.7,0.4,FLOOR2_Y,'right-side-stair-to-floor-2');
     const stair3 = addStaircase(floor3,-10.35,10.0,-6.7,FLOOR2_Y,FLOOR3_Y,'internal-stair-to-floor-3');
@@ -5809,8 +5901,8 @@
   }
   function findGridPath(start,target,house) {
     const step=2.7, margin=23;
-    let minX=Math.max(-127,Math.min(start.x,target.x)-margin), maxX=Math.min(127,Math.max(start.x,target.x)+margin);
-    let minZ=Math.max(-127,Math.min(start.z,target.z)-margin), maxZ=Math.min(127,Math.max(start.z,target.z)+margin);
+    let minX=Math.max(-112,Math.min(start.x,target.x)-margin), maxX=Math.min(112,Math.max(start.x,target.x)+margin);
+    let minZ=Math.max(-112,Math.min(start.z,target.z)-margin), maxZ=Math.min(112,Math.max(start.z,target.z)+margin);
     const cols=Math.ceil((maxX-minX)/step)+1, rows=Math.ceil((maxZ-minZ)/step)+1;
     if(cols*rows>18000)return [];
     const point=(id)=>({x:minX+(id%cols)*step,z:minZ+Math.floor(id/cols)*step});
@@ -5900,8 +5992,7 @@
     const next=player.rebirth+1;
     const rewards=WEAPONS.filter(w=>w.reqRebirth===next);
     box.innerHTML=`<div class="rb-weapon-rewards-head"><span>مكافآت الأسلحة عند Rebirth ${next}</span><span>صور الأدوات</span></div>`+
-      (rewards.length?`<div class="rb-weapon-reward-grid">${rewards.map(w=>{
-        const owned=player.unlockedWeapons.has(w.id);
+      (rewards.length?`<div class="rb-weapon-reward-grid">${rewards.map(w=>{        const owned=player.unlockedWeapons.has(w.id);
         return `<div class="rb-weapon-reward ${owned?'owned':''}"><div class="rb-weapon-reward-art">${weaponArtSvg(w.id)}</div><b>${w.name}</b><small>${owned?'مملوك بالفعل':'يُفتح كمكافأة عند الترقية'}</small></div>`;
       }).join('')}</div>`:'<div style="font-size:11px;color:#94a3b8">لا توجد مكافأة سلاح جديدة في مستوى Rebirth التالي.</div>');
     const slots=unlockedPedestalLimit(player.rebirth);
@@ -5964,8 +6055,201 @@
     return _placeUnlockedFloorSlot.call(this, house, ped, def, initialCash);
   };
 
+
+  // ========================================================================
+  // ADMIN + BUILDING COLLISION + FULL BODY RAGDOLL + PAD TELEPORT (v2)
+  // ========================================================================
+  function adminRefreshPlayer() {
+    const p = Game.player;
+    if (!p) return;
+    syncHouseFloors(p.house, p.rebirth);
+    p.house?.updateSign?.();
+    p.house?.refreshIncomePad?.();
+    UIManager.buildHotbar();
+    UIManager.updateHUD(p, Game.entities);
+    Enhancements.renderRebirthRequirements();
+    SaveSystem.save(p, p.house);
+    const field = document.getElementById('admin-rebirth-value');
+    const status = document.getElementById('admin-rebirth-status');
+    if (field) field.value = String(p.rebirth);
+    if (status) status.textContent = `المستوى الحالي: R${p.rebirth} · الخانات المفتوحة: ${unlockedPedestalLimit(p.rebirth)}/30`;
+  }
+  function adminSetRebirth(value) {
+    const p = Game.player;
+    if (!p) return;
+    const next = Math.max(0, Math.min(21, Math.round(Number(value) || 0)));
+    const previous = p.rebirth;
+    p.rebirth = next;
+    // Passing a tier grants its normal weapon rewards, just as ordinary rebirth progression does.
+    if (next > previous) WEAPONS.filter(w => w.reqRebirth > previous && w.reqRebirth <= next).forEach(w => p.unlockedWeapons.add(w.id));
+    adminRefreshPlayer();
+    UIManager.toast(next === 0 ? 'تمت إعادة Rebirth إلى R0.' : `تم ضبط Rebirth إلى R${next} وفتح ${unlockedPedestalLimit(next)}/30 خانة.`);
+  }
+  const _adminOpenV2 = AdminSystem.open;
+  AdminSystem.open = function() {
+    _adminOpenV2.call(this);
+    const p = Game.player;
+    const field = document.getElementById('admin-rebirth-value');
+    const status = document.getElementById('admin-rebirth-status');
+    if (field && p) field.value = String(p.rebirth);
+    if (status && p) status.textContent = `المستوى الحالي: R${p.rebirth} · الخانات المفتوحة: ${unlockedPedestalLimit(p.rebirth)}/30`;
+  };
+  const _initAdminWeaponsV2 = Enhancements.initAdminWeapons;
+  Enhancements.initAdminWeapons = function() {
+    _initAdminWeaponsV2.call(this);
+    const $id = id => document.getElementById(id);
+    $id('btn-admin-set-rebirth')?.addEventListener('click', () => adminSetRebirth($id('admin-rebirth-value')?.value));
+    $id('btn-admin-max-rebirth')?.addEventListener('click', () => adminSetRebirth(21));
+    $id('btn-admin-reset-rebirth')?.addEventListener('click', () => adminSetRebirth(0));
+    $id('btn-admin-remove-weapon')?.addEventListener('click', () => {
+      const p = Game.player, id = $id('admin-weapon-select')?.value;
+      if (!p || !id) return;
+      if (id === 'bat') { UIManager.toast('المضرب الأساسي لا يمكن سحبه حتى تبقى لديك أداة بداية.', true); return; }
+      if (!p.unlockedWeapons.has(id)) { UIManager.toast('هذا السلاح غير موجود في حقيبتك.', true); return; }
+      p.unlockedWeapons.delete(id);
+      if (p.activeWeapon === id) Game.equipWeapon(p, 'bat');
+      adminRefreshPlayer();
+      UIManager.toast(`تم سحب ${WEAPONS.find(w => w.id === id)?.name || id} من حقيبتك.`);
+    });
+    $id('btn-admin-remove-all-weapons')?.addEventListener('click', () => {
+      const p = Game.player; if (!p) return;
+      p.unlockedWeapons.clear(); p.unlockedWeapons.add('bat');
+      Game.equipWeapon(p, 'bat');
+      adminRefreshPlayer();
+      UIManager.toast('تم سحب كل الأسلحة، وبقي المضرب الأساسي فقط.');
+    });
+  };
+
+  // House ceilings are real vertical blockers. Players cannot jump through a roof/deck.
+  const _moveEntityRoofCollisionV2 = Physics.moveEntity;
+  Physics.moveEntity = function(ent, moveX, moveZ, dt) {
+    const previousY = ent.y;
+    const previousTop = previousY + 5.25;
+    _moveEntityRoofCollisionV2.call(this, ent, moveX, moveZ, dt);
+    const nextY = ent.y, nextTop = nextY + 5.25;
+    for (const house of Engine.houses) {
+      if (!house?.group) continue;
+      house.group.updateMatrixWorld(true);
+      const local = house.group.worldToLocal(new THREE.Vector3(ent.x, 0, ent.z));
+      if (Math.abs(local.x) > 13.35 || Math.abs(local.z) > 14.0) continue;
+      const rebirth = house.owner?.rebirth || 0;
+      const ceilings = [
+        { underside: FLOOR2_Y - .42, top: FLOOR2_Y, stairX: house.stair2?.x ?? 10.35, stair: rebirth >= 2 },
+        { underside: FLOOR3_Y - .42, top: FLOOR3_Y, stairX: house.stair3?.x ?? -10.35, stair: rebirth >= 12 },
+        { underside: FLOOR_TOP - .25, top: FLOOR_TOP + .25, stairX: 999, stair: false }
+      ];
+      for (const ceiling of ceilings) {
+        const inStairOpening = ceiling.stair && Math.abs(local.x - ceiling.stairX) < 2.65 && local.z >= -7.8 && local.z <= 10.9;
+        if (inStairOpening) continue;
+        // Upward crossing: the top of the avatar meets the underside of the slab.
+        if (ent.vy > 0 && previousTop <= ceiling.underside && nextTop > ceiling.underside) {
+          ent.y = ceiling.underside - 5.25 - .025;
+          ent.vy = 0; ent.onGround = false;
+          ent.rig.root.position.set(ent.x, ent.y, ent.z);
+          break;
+        }
+        // Downward crossing: the avatar lands on the roof/floor instead of passing through it.
+        if (ent.vy < 0 && previousY >= ceiling.top - .025 && nextY < ceiling.top) {
+          ent.y = ceiling.top;
+          ent.vy = 0; ent.onGround = true;
+          ent.rig.root.position.set(ent.x, ent.y, ent.z);
+          break;
+        }
+      }
+      if (ent.vy === 0) break;
+    }
+  };
+
+  // Stronger knockback plus a genuine whole-character fall, followed by a damped get-up.
+  const _startRagdollV2 = Game.startRagdoll;
+  Game.startRagdoll = function(target, source, strength = 1) {
+    if (!target?.rig?.ragdollReady) return _startRagdollV2.call(this, target, source, strength);
+    let dx = target.x - (source?.x ?? target.x - 1);
+    let dz = target.z - (source?.z ?? target.z);
+    let distance = Math.hypot(dx, dz);
+    if (distance < .001) {
+      const yaw = target.rig.root.rotation.y || 0;
+      dx = Math.sin(yaw); dz = Math.cos(yaw); distance = 1;
+    }
+    dx /= distance; dz /= distance;
+    const power = THREE.MathUtils.clamp(Number(strength) || 1, .8, 1.55);
+    target.vx = dx * (17.5 * power);
+    target.vz = dz * (17.5 * power);
+    target.vy = Math.max(target.vy || 0, 8.0 * power);
+    target.stunTimer = Math.max(target.stunTimer || 0, 1.25);
+    target.ragdollTimer = Math.max(target.ragdollTimer || 0, 1.35);
+    target.ragdollBlend = 1;
+    target.ragdollSide = (Math.random() < .5 ? -1 : 1) * (1.05 + Math.random() * .35);
+    target.ragdollPitch = .8 + Math.random() * .38;
+    target.ragdollSeed = (target.animSeed || Math.random() * 10) + performance.now() * .001;
+    target.ragdollRecovery = 0;
+  };
+  const _updateEntityFullBodyFallV2 = AnimationSystem.updateEntity;
+  AnimationSystem.updateEntity = function(ent, dt, t) {
+    _updateEntityFullBodyFallV2.call(this, ent, dt, t);
+    const rig = ent?.rig;
+    if (!rig?.ragdollReady) return;
+    const blend = THREE.MathUtils.clamp(ent.ragdollBlend || 0, 0, 1);
+    if (blend > .001) {
+      const seed = ent.ragdollSeed || 0;
+      const side = ent.ragdollSide || 1;
+      // Arms and legs swing loosely while the entire body rolls onto its side/front.
+      rig.root.rotation.x = (ent.ragdollPitch || .9) * blend + Math.sin(t * 13 + seed) * .08 * blend;
+      rig.root.rotation.z = side * 1.34 * blend + Math.sin(t * 10 + seed) * .07 * blend;
+      rig.pelvis.rotation.x += .18 * blend;
+      rig.torsoMesh.rotation.z += side * .12 * blend;
+      for (const limb of Object.values(rig.articulatedLimbs || {})) {
+        limb.bones.forEach((bone, i) => {
+          const swing = Math.sin(t * 12 + seed + i * .72);
+          bone.rotation.x += swing * .27 * blend;
+          bone.rotation.z += Math.cos(t * 9 + seed + i * .56) * .18 * blend;
+        });
+      }
+      rig.root.updateMatrixWorld(true);
+      const shadowVisible = rig.shadow?.visible;
+      if (rig.shadow) rig.shadow.visible = false;
+      rig.root.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(rig.root);
+      if (rig.shadow) rig.shadow.visible = shadowVisible;
+      const oldQueryY = Physics.__queryY;
+      Physics.__queryY = ent.y;
+      let floorY = 0;
+      try { floorY = Physics.getFloorHeight(ent.x, ent.z); }
+      finally { Physics.__queryY = oldQueryY; }
+      const lift = Math.max(0, floorY - bounds.min.y + .035);
+      rig.root.position.y = ent.y + lift;
+      ent.ragdollRootLift = lift;
+      rig.shadow.visible = false;
+    } else {
+      rig.root.rotation.x *= Math.exp(-dt * 9);
+      rig.root.rotation.z *= Math.exp(-dt * 9);
+      rig.root.position.y = ent.y;
+      if (rig.shadow) rig.shadow.visible = true;
+      ent.ragdollRootLift = 0;
+    }
+  };
+
+
+  const _placeAdminLockedRestoreV2 = Game.placeBrainrotInPedestal;
+  const _createEntityAdminLockedRestoreV2 = Game.createEntity;
+  Game.createEntity = function(name, house, isPlayer, saved, idx) {
+    house.__allowLockedPedestalRestore = !!(saved && Array.isArray(saved.pedestals));
+    try { return _createEntityAdminLockedRestoreV2.call(this, name, house, isPlayer, saved, idx); }
+    finally { house.__allowLockedPedestalRestore = false; }
+  };
+  Game.placeBrainrotInPedestal = function(house, ped, def, initialCash = 0) {
+    if (house?.__allowLockedPedestalRestore) return _placeUnlockedFloorSlot.call(this, house, ped, def, initialCash);
+    return _placeAdminLockedRestoreV2.call(this, house, ped, def, initialCash);
+  };
+
+  // Give the updated cache a unique version so the browser does not reuse stale game assets.
+  const BRAINROT_UPGRADE_VERSION_V2 = 'brainrot-150-admin-glass-roof-ragdoll-v2';
+  if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = BRAINROT_UPGRADE_VERSION_V2;
+  try { localStorage.setItem('brainrot_assets_ready', BRAINROT_UPGRADE_VERSION_V2); } catch(_) {}
+
+
   // Persist this revision's asset cache separately from previous cached builds.
-  try { localStorage.setItem('brainrot_assets_ready', BRAINROT_UPGRADE_VERSION); } catch(_) {}
+  try { localStorage.setItem('brainrot_assets_ready', BRAINROT_UPGRADE_VERSION_V2); } catch(_) {}
 
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
