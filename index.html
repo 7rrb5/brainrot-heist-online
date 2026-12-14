@@ -5422,11 +5422,7 @@
     }
   };
 
-  // Use a fresh cache key so an old mobile copy cannot reuse stale startup state.
-  if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = 'brainrot-laser-gate-lockbutton-v9';
-  try { GameStorage.setItem('brainrot_assets_ready', 'brainrot-laser-gate-lockbutton-v9'); } catch (_) {}
-
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // Startup cache/version and service worker are initialized once at script load, not every frame.
       SaveSystem.save(Game.player, Game.player.house);
     }
   };
