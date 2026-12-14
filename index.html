@@ -4641,7 +4641,7 @@
             if (ent.trapTimerSprite) ProceduralAssets.updateTextSprite(ent.trapTimerSprite, ent.trapFreezeTimer.toFixed(1), '#ffffff');
             if (ent.trapFreezeTimer <= 0 && ent.trapTimerSprite) { const sp=ent.trapTimerSprite; ent.rig.root.remove(sp); if(sp.material?.map)sp.material.map.dispose(); if(sp.material?.dispose)sp.material.dispose(); ent.trapTimerSprite=null; }
           }
-          if (ent.cloakTimer > 0) { ent.cloakTimer = Math.max(0, ent.cloakTimer - dt); WeaponV11.syncCloak(ent, true); } else { WeaponV11.syncCloak(ent, false); ent.rig.root.visible = true; }
+          if (ent.cloakTimer > 0) { ent.cloakTimer -= dt; ent.rig.root.visible = ent.isPlayer; } else ent.rig.root.visible = true;
 
           if (ent.carrying && Math.abs(ent.x - ent.house.x) < 12 && Math.abs(ent.z - ent.house.z) < 12) {
             const empty = ent.house.pedestals.find(p => !p.brainrot), { def, mesh } = ent.carrying;
@@ -5425,962 +5425,6 @@
   // Use a fresh cache key so an old mobile copy cannot reuse stale startup state.
   if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = 'brainrot-laser-gate-lockbutton-v9';
   try { GameStorage.setItem('brainrot_assets_ready', 'brainrot-laser-gate-lockbutton-v9'); } catch (_) {}
-
-
-  // =====================================================================
-  // V10 — Premium weapon artwork, 3D model details, impact FX and hit gate
-  // =====================================================================
-  const WEAPON_V10_VERSION = 'brainrot-weapons-v10';
-  const V10_ACCENT = {
-    bat:'#d6a15d',slap:'#cbd5e1',trap:'#f59e0b',coil:'#22d3ee',
-    grapple:'#38bdf8',taser:'#facc15',cloak:'#a78bfa',flame:'#fb6b22',
-    laser:'#fb1748',hammer:'#fbbf24',bubble:'#67e8f9',tornado:'#c4b5fd'
-  };
-  const V10_ART = {
-    bat:'<g transform="rotate(28 64 64)"><path d="M56 13Q58 4 67 6L76 12 68 99 58 111 51 102Z" fill="url(#wood)" stroke="#422714" stroke-width="4"/><path d="m56 26 13-1m-14 12 13-1m-14 12 13-1" stroke="#f6d6a5" stroke-width="3"/><path d="m54 83 15-2-2 20-15 3Z" fill="#e2e8f0" stroke="#475569" stroke-width="3"/><path d="m54 90 13-2m-14 8 13-2" stroke="#64748b" stroke-width="2"/></g>',
-    slap:'<path d="m37 93-8-31q-2-9 5-11 7-2 11 9l-3-31q0-10 8-10 9 0 10 10l2 27 5-30q2-9 10-7 8 2 6 11l-5 31 9-18q5-8 12-3 7 5 2 14L83 91l-17 18Z" fill="url(#steel)" stroke="#334155" stroke-width="4" stroke-linejoin="round"/><path d="m39 94 44-4-8 24-39-7Z" fill="#475569" stroke="#cbd5e1" stroke-width="3"/><circle cx="55" cy="89" r="5" fill="#facc15"/><circle cx="72" cy="87" r="5" fill="#38bdf8"/>',
-    trap:'<path d="m20 76 10-24 13 8 9-19 13 16 14-18 6 23 19-1 1 23-28 21-40-7Z" fill="url(#steel)" stroke="#334155" stroke-width="5"/><circle cx="63" cy="70" r="23" fill="#1e293b" stroke="#f59e0b" stroke-width="7"/><circle cx="63" cy="70" r="8" fill="#020617" stroke="#fef3c7" stroke-width="3"/><path d="m43 29 10 17m23-19-6 19M16 49l16 8m66-5 16-10" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>',
-    coil:'<path d="M41 15h43v13H41Zm0 84h43v13H41Z" fill="url(#steel)" stroke="#334155" stroke-width="4"/><path d="M63 27C17 36 109 43 63 54S109 75 63 82 109 97 63 102" fill="none" stroke="#0891b2" stroke-width="13" stroke-linecap="round"/><path d="M63 27C17 36 109 43 63 54S109 75 63 82 109 97 63 102" fill="none" stroke="#cffafe" stroke-width="4"/><circle cx="63" cy="11" r="8" fill="#22d3ee" stroke="#e0f2fe" stroke-width="3"/>',
-    grapple:'<g transform="rotate(-20 64 64)"><path d="M29 31h62l8 17-14 22-19 5-3 31H43l4-31-18-14Z" fill="url(#steel)" stroke="#1e293b" stroke-width="5"/><path d="M42 39h42l-5 13H40Z" fill="#0f172a" stroke="#7dd3fc" stroke-width="3"/><path d="M82 39q29-18 30-33 0-8-8-7-10 2-5 13" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/><path d="M82 39q29-18 30-33" fill="none" stroke="#38bdf8" stroke-width="3"/><circle cx="56" cy="58" r="9" fill="#38bdf8" stroke="#e0f2fe" stroke-width="3"/></g>',
-    taser:'<g transform="rotate(-18 64 64)"><path d="M23 30h65l12 15-10 24-25 2-7 23H34l8-29-19-12Z" fill="url(#steel)" stroke="#1e293b" stroke-width="4"/><path d="m40 69 27 1-9 38H33Z" fill="#334155" stroke="#94a3b8" stroke-width="4"/><path d="M39 39h43l7 9-7 9H38Z" fill="#facc15" stroke="#fef3c7" stroke-width="3"/><path d="m72 10-13 25h14l-8 22 26-31H76l8-16Z" fill="#fde047" stroke="#fff7ae" stroke-width="2"/></g>',
-    cloak:'<path d="m42 23 22-14 22 14 20 84q-42 19-84 0Z" fill="url(#violet)" stroke="#c4b5fd" stroke-width="5"/><path d="M42 23 64 51l22-28M64 51v57M34 63q30 20 60 0M29 88q35 17 70 0" fill="none" stroke="#ddd6fe" stroke-width="4"/><circle cx="64" cy="28" r="10" fill="#f5d0fe" stroke="#6d28d9" stroke-width="4"/><path d="m64 1 6 12 13 2-10 9 3 13-12-7-11 7 3-13-10-9 13-2Z" fill="#fde68a"/>',
-    flame:'<path d="M64 8q24 33 13 48 20-16 26 10 12 41-35 49-46 4-44-38 0-24 23-42-3 26 11 30 10-18 6-57Z" fill="url(#fire)" stroke="#fed7aa" stroke-width="4"/><path d="M65 58q22 23 4 41-20 5-21-13 1-14 14-23 0 12 9 14Z" fill="#fff7ae"/>',
-    laser:'<path d="M14 47h79l18 15-18 16H14L5 63Z" fill="url(#steel)" stroke="#1e293b" stroke-width="5"/><path d="M28 36h55l10 11H26Z" fill="#334155" stroke="#94a3b8" stroke-width="3"/><circle cx="42" cy="63" r="14" fill="#020617" stroke="#fb7185" stroke-width="5"/><circle cx="42" cy="63" r="7" fill="#ff1744"/><circle cx="81" cy="63" r="14" fill="#020617" stroke="#fb7185" stroke-width="5"/><circle cx="81" cy="63" r="7" fill="#ff1744"/><path d="m96 63 28-16v32Z" fill="#ef4444" opacity=".45"/>',
-    hammer:'<g transform="rotate(25 64 64)"><path d="M55 52h18v62H55Z" fill="url(#wood)" stroke="#422714" stroke-width="4"/><path d="M15 17h98l-1 43H18Z" fill="url(#steel)" stroke="#334155" stroke-width="5"/><path d="M26 25h75M23 51h82" stroke="#f8fafc" stroke-width="4" opacity=".85"/><path d="m64 3 7 13 14 2-11 10 3 14-13-8-13 8 3-14-11-10 14-2Z" fill="#facc15" stroke="#fff7ae" stroke-width="3"/></g>',
-    bubble:'<path d="m57 58-20 54 13 5 22-54Z" fill="url(#steel)" stroke="#334155" stroke-width="4"/><circle cx="66" cy="42" r="31" fill="#67e8f9" fill-opacity=".38" stroke="#cffafe" stroke-width="5"/><circle cx="66" cy="42" r="23" fill="none" stroke="#0891b2" stroke-width="2"/><ellipse cx="53" cy="29" rx="9" ry="13" fill="#fff" opacity=".8"/><circle cx="97" cy="19" r="9" fill="#a5f3fc" stroke="#fff" stroke-width="3"/><circle cx="28" cy="55" r="6" fill="#bae6fd" stroke="#fff" stroke-width="2"/>',
-    tornado:'<path d="M19 22q84-25 82 7-1 27-58 20-39-5-21 18 16 19 54 6 29-10 18 14-9 20-51 20" fill="none" stroke="#8b5cf6" stroke-width="12" stroke-linecap="round"/><path d="M19 22q84-25 82 7-1 27-58 20-39-5-21 18 16 19 54 6 29-10 18 14-9 20-51 20" fill="none" stroke="#ede9fe" stroke-width="4" stroke-linecap="round"/><path d="m30 16 17-12 17 12m-7 31 18-13 18 13m-51 34 17-12 17 12" fill="none" stroke="#67e8f9" stroke-width="5" stroke-linecap="round"/>'
-  };
-  function weaponArtSvg(id) {
-    const defs='<defs><linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fafc"/><stop offset=".3" stop-color="#94a3b8"/><stop offset=".62" stop-color="#475569"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient><linearGradient id="wood"><stop stop-color="#fcd9a4"/><stop offset=".5" stop-color="#9a5b2c"/><stop offset="1" stop-color="#542b18"/></linearGradient><linearGradient id="violet" x2="1" y2="1"><stop stop-color="#ddd6fe"/><stop offset=".5" stop-color="#6d28d9"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient><linearGradient id="fire" x2="0" y2="1"><stop stop-color="#fff7ae"/><stop offset=".4" stop-color="#fb923c"/><stop offset="1" stop-color="#b91c1c"/></linearGradient></defs>';
-    return '<svg viewBox="0 0 128 128" role="img" aria-label="'+id+' weapon" xmlns="http://www.w3.org/2000/svg">'+defs+'<ellipse cx="64" cy="119" rx="34" ry="5" fill="#020617" opacity=".3"/>'+(V10_ART[id]||'')+'</svg>';
-  }
-  const V10_META={
-    bat:['COMMON','ضربة سريعة'],slap:['RARE','دفعة قوية'],trap:['RARE','فخ وتجميد'],
-    coil:['RARE','قفزة معززة'],grapple:['EPIC','خطاف واندفاع'],taser:['EPIC','صعق كهربائي'],
-    cloak:['EPIC','اختفاء مؤقت'],flame:['LEGENDARY','قذف ناري'],laser:['MYTHIC','قفل ليزري'],
-    hammer:['EPIC','صدمة دائرية'],bubble:['EPIC','فقاعات تبطيء'],tornado:['LEGENDARY','إعصار محيطي']
-  };
-  WEAPONS.forEach(w=>{const m=V10_META[w.id]||[];w.tier=m[0]||'COMMON';w.shortDesc=m[1]||w.desc;w.accent=V10_ACCENT[w.id]||'#94a3b8';});
-
-  // Add sculpted metal trims, grips, energy coils and luminous cores to all 12 3D weapons.
-  const _createWeaponMeshV10=ProceduralAssets.createWeaponMesh;
-  ProceduralAssets.createWeaponMesh=function(id){
-    const g=_createWeaponMeshV10.call(this,id); if(!g||g.userData.v10Detailed)return g;
-    const make=(geo,color,emissive=0,metalness=.55,roughness=.22)=>{
-      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:emissive?.65:0,metalness,roughness}));
-      m.castShadow=true;g.add(m);return m;
-    };
-    const torus=(r,t,color,x,y,z,emit=0)=>{const m=make(new THREE.TorusGeometry(r,t,8,24),color,emit);m.position.set(x,y,z);m.rotation.x=Math.PI/2;return m;};
-    const accent=Number('0x'+(V10_ACCENT[id]||'#94a3b8').slice(1));
-    if(id==='bat'){
-      torus(.18,.03,0xfbbf24,0,0,.52);torus(.18,.025,0xe2e8f0,0,0,1.52);
-      make(new THREE.CylinderGeometry(.11,.11,.08,16),0x334155).position.set(0,0,.13);
-    } else if(id==='slap'||id==='flame'){
-      make(new THREE.BoxGeometry(.7,.11,.4),id==='flame'?0x7c2d12:0x475569).position.set(0,.28,.7);
-      for(let i=0;i<4;i++){const f=make(new THREE.SphereGeometry(.1,12,10),id==='flame'?0xffd166:0xe2e8f0,id==='flame'?0xff5722:0);f.position.set((i-1.5)*.19,.12,.98);}
-      torus(.34,.035,id==='flame'?0xff7b22:0x22d3ee,0,.05,.7,id==='flame'?0xff5722:0x22d3ee);
-      if(id==='flame'){const f=make(new THREE.ConeGeometry(.24,.52,8),0xff6b22,0xff3d00);f.position.set(0,.35,1.1);}
-    } else if(id==='trap'){
-      for(let i=0;i<8;i++){const a=i*Math.PI/4,m=make(new THREE.ConeGeometry(.07,.26,6),i%2?0xfbbf24:0xcbd5e1);m.position.set(Math.cos(a)*.4,.13,.35+Math.sin(a)*.4);}
-      torus(.23,.04,0xf59e0b,0,.15,.35,0xf59e0b);
-    } else if(id==='coil'){
-      torus(.2,.045,0x22d3ee,0,-.25,.18,0x22d3ee);torus(.2,.04,0x0891b2,0,.56,.72,0x0891b2);
-      const c=make(new THREE.SphereGeometry(.18,16,12),0xe0f2fe,0x22d3ee);c.position.set(0,.83,.8);
-    } else if(id==='grapple'||id==='taser'){
-      const panel=make(new THREE.BoxGeometry(.42,.12,.5),id==='taser'?0xfacc15:0x1e293b);panel.position.set(0,.14,.45);
-      for(const x of [-.18,.18]){const pin=make(new THREE.CylinderGeometry(.045,.06,.22,10),id==='taser'?0xfde047:0x7dd3fc,id==='taser'?0x22d3ee:0x38bdf8);pin.position.set(x,.05,.88);pin.rotation.x=Math.PI/2;}
-      torus(.2,.03,id==='taser'?0x22d3ee:0x38bdf8,0,.1,.68,id==='taser'?0x22d3ee:0);
-    } else if(id==='cloak'){
-      const core=make(new THREE.OctahedronGeometry(.18,1),0xf5d0fe,0xa78bfa);core.position.set(0,.58,.62);
-      torus(.36,.035,0xc4b5fd,0,.5,.5,0x7c3aed);
-    } else if(id==='laser'){
-      for(const x of [-.28,.28]){const l=make(new THREE.SphereGeometry(.13,16,12),0xff1744,0xff1744);l.position.set(x,.1,.8);torus(.18,.025,0xfda4af,x,.1,.7);}
-      const bar=make(new THREE.BoxGeometry(.72,.08,.13),0xcbd5e1);bar.position.set(0,.25,.4);
-    } else if(id==='hammer'){
-      const frame=make(new THREE.BoxGeometry(1.02,.12,.66),0x1e293b);frame.position.set(0,.53,.84);
-      for(const x of [-.38,.38]){const bolt=make(new THREE.SphereGeometry(.07,10,8),0xfbbf24);bolt.position.set(x,.56,1.12);}
-      const gem=make(new THREE.OctahedronGeometry(.2,1),0xfacc15,0xf59e0b);gem.position.set(0,.64,1.18);
-    } else if(id==='bubble'){
-      torus(.43,.035,0xa5f3fc,0,.12,.78,0x22d3ee);
-      for(let i=0;i<4;i++){const b=make(new THREE.SphereGeometry(.08+i*.018,10,8),0xe0f2fe,0x7dd3fc);b.position.set(-.28+i*.19,.58+(i%2)*.12,.84);}
-    } else if(id==='tornado'){
-      for(let i=0;i<3;i++){const r=torus(.23+i*.09,.035,i%2?0x67e8f9:0xc4b5fd,0,.1+i*.22,.72,0x8b5cf6);r.rotation.y=i*.65;}
-      const gem=make(new THREE.OctahedronGeometry(.19,1),0xf5d0fe,0xc026d3);gem.position.set(0,.82,.72);
-    }
-    g.userData.v10Detailed=true;return g;
-  };
-
-  // Unique hit arcs, energy beams, lightning, expanding shock rings and burst particles.
-  const WeaponFXV10={
-    live:[],
-    add(root,life=.42,up=0){if(!Engine.scene||!root)return;if(this.live.length>64){const o=this.live.shift();this.remove(o.root);}Engine.scene.add(root);this.live.push({root,life,max:life,up});},
-    remove(root){root.parent?.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});},
-    ring(x,y,z,color,size=1.4,life=.45,vertical=false){
-      const root=new THREE.Group();root.position.set(x,y,z);
-      const mesh=new THREE.Mesh(new THREE.TorusGeometry(1,.055,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false}));
-      mesh.rotation.x=vertical?0:-Math.PI/2;mesh.scale.setScalar(size);root.add(mesh);this.add(root,life,.02);return root;
-    },
-    beam(a,b,color,life=.24){
-      const root=new THREE.Group(),mid=a.clone().add(b).multiplyScalar(.5);root.position.copy(mid);
-      const geo=new THREE.BufferGeometry().setFromPoints([a.clone().sub(mid),b.clone().sub(mid)]);
-      root.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:1})));
-      root.add(new THREE.Line(geo.clone(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.75})));
-      this.add(root,life,0);
-    },
-    lightning(a,b,color){
-      const root=new THREE.Group(),mid=a.clone().add(b).multiplyScalar(.5);root.position.copy(mid);
-      for(let k=0;k<3;k++){const pts=[a.clone().sub(mid)];for(let i=1;i<5;i++){const p=a.clone().lerp(b,i/5).sub(mid);p.x+=(Math.random()-.5)*.75;p.y+=(Math.random()-.5)*.7;p.z+=(Math.random()-.5)*.75;pts.push(p);}pts.push(b.clone().sub(mid));root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:k?0xffffff:color,transparent:true,opacity:.95})));}this.add(root,.28,0);
-    },
-    impact(attacker,target,id){
-      const c=Number('0x'+(V10_ACCENT[id]||'#ffffff').slice(1)),x=target.x,y=(target.y||0)+1.1,z=target.z,floor=Physics.getFloorHeight(x,z);
-      Engine.spawnSparks(x,y,z,c,id==='flame'||id==='hammer'?28:19);
-      this.ring(x,floor+.08,z,c,id==='hammer'?2.5:1.55,id==='bubble'||id==='tornado'?.72:.48,false);
-      const a=new THREE.Vector3(attacker.x,(attacker.y||0)+1.5,attacker.z),b=new THREE.Vector3(x,y,z);
-      if(id==='laser'||id==='grapple')this.beam(a,b,c,id==='laser'?.32:.25);
-      if(id==='taser')this.lightning(a,b,c);
-      const root=new THREE.Group();root.position.set(x,y,z);
-      if(id==='flame'){for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(.18+i*.04,.65+i*.08,7),new THREE.MeshBasicMaterial({color:i%2?0xff3d00:0xffc247,transparent:true,opacity:.9,depthWrite:false}));m.position.set((i-1.5)*.18,.34,0);root.add(m);}}
-      if(id==='bubble'){for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.05,10,8),new THREE.MeshBasicMaterial({color:i%2?0x67e8f9:0xe0f2fe,transparent:true,opacity:.65,depthWrite:false}));m.position.set((Math.random()-.5)*.9,Math.random()*.8,(Math.random()-.5)*.9);root.add(m);}}
-      if(id==='hammer'){for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.12),new THREE.MeshBasicMaterial({color:i%2?0xffd166:0xffffff,transparent:true}));m.position.set((Math.random()-.5)*1.8,.5+Math.random(),(Math.random()-.5));root.add(m);}}
-      if(id==='tornado'){for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(.35+i*.14,.04,7,20),new THREE.MeshBasicMaterial({color:i%2?0x67e8f9:0xc4b5fd,transparent:true,opacity:.85}));m.rotation.x=Math.PI/2;m.position.y=i*.25;root.add(m);}}
-      if(root.children.length)this.add(root,.52,id==='bubble'||id==='tornado'?.7:0);
-    },
-    use(ent,id,hits){
-      const c=Number('0x'+(V10_ACCENT[id]||'#ffffff').slice(1)),pos=new THREE.Vector3(ent.x,Physics.getFloorHeight(ent.x,ent.z)+.1,ent.z);
-      if(['bat','slap','flame','hammer'].includes(id)){const root=new THREE.Group();root.position.copy(pos);const arc=new THREE.Mesh(new THREE.TorusGeometry(.86,.065,8,32,Math.PI*1.12),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9,depthWrite:false}));arc.rotation.x=-Math.PI/2;arc.rotation.z=-.55;root.add(arc);this.add(root,.27,0);}
-      else if(id==='grapple'||id==='laser'){const dir=new THREE.Vector3(0,0,1).applyQuaternion(ent.rig.root.quaternion);this.beam(new THREE.Vector3(ent.x,ent.y+1.4,ent.z),new THREE.Vector3(ent.x,ent.y+1.4,ent.z).addScaledVector(dir,id==='laser'?12:7),c,.25);}
-      else this.ring(ent.x,pos.y+(['taser','cloak','coil'].includes(id)?1:0),ent.z,c,id==='tornado'?1.5:1,.48,['taser','cloak','coil'].includes(id));
-      if(hits.length)hits.forEach(t=>this.impact(ent,t,id));
-      else if(['trap','coil','cloak'].includes(id))Engine.spawnSparks(ent.x,ent.y+1,ent.z,c,14);
-    },
-    update(dt){for(let i=this.live.length-1;i>=0;i--){const e=this.live[i];e.life-=dt;const p=1-Math.max(0,e.life)/e.max;e.root.rotation.y+=dt*2.4;if(e.up)e.root.position.y+=dt*e.up;e.root.scale.setScalar(1+p*.75);e.root.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.transparent)m.opacity=Math.max(0,1-p);});}});if(e.life<=0){this.remove(e.root);this.live.splice(i,1);}}}
-  };
-  const _updatePoolsV10=Engine.updatePools;
-  Engine.updatePools=function(dt){_updatePoolsV10.call(this,dt);WeaponFXV10.update(dt);};
-
-  // Ragdoll is now permitted only inside a positively confirmed weapon hit.
-  // This blocks the old low-threshold velocity heuristic that could misfire.
-  const _startRagdollGateV10=Game.startRagdoll;
-  Game.__weaponHitAuthorized=false;
-  Game.startRagdoll=function(target,source,strength=1){
-    if(!this.__weaponHitAuthorized||!target||!source||target===source||!target.rig?.ragdollReady)return false;
-    const result=_startRagdollGateV10.call(this,target,source,strength);
-    target.__lastConfirmedWeaponHit=performance.now();
-    return result===undefined?true:result;
-  };
-  const _fireEyeLaserV10=Game.fireEyeLaser;
-  Game.fireEyeLaser=function(ent){
-    const prev=this.__weaponHitAuthorized;this.__weaponHitAuthorized=true;
-    let result;try{result=_fireEyeLaserV10.call(this,ent);}finally{this.__weaponHitAuthorized=prev;}
-    return result;
-  };
-  const _performAttackHitConfirmV10=Game.performAttack;
-  Game.performAttack=function(ent,overrideId=null,aimAssist=false){
-    if(!ent)return _performAttackHitConfirmV10.call(this,ent,overrideId,aimAssist);
-    const wid=overrideId||ent.activeWeapon,entities=this.entities||[];
-    const before=new Map(entities.filter(t=>t!==ent).map(t=>[t,{vx:t.vx||0,vy:t.vy||0,vz:t.vz||0,stun:t.stunTimer||0,freeze:t.freezeTimer||0,rag:t.ragdollTimer||0}]));
-    const previous=this.__weaponHitAuthorized;this.__weaponHitAuthorized=false;
-    let result;try{result=_performAttackHitConfirmV10.call(this,ent,overrideId,aimAssist);}finally{this.__weaponHitAuthorized=previous;}
-    const hits=[];
-    for(const target of this.entities||[]){
-      if(target===ent)continue;const b=before.get(target);if(!b)continue;
-      const dv=Math.hypot((target.vx||0)-b.vx,(target.vy||0)-b.vy,(target.vz||0)-b.vz);
-      const stun=((target.stunTimer||0)-b.stun),freeze=((target.freezeTimer||0)-b.freeze);
-      if(stun>.06||freeze>.08||dv>8){
-        hits.push(target);
-        if((target.ragdollTimer||0)<=b.rag+.08&&target.rig?.ragdollReady){
-          const was=this.__weaponHitAuthorized;this.__weaponHitAuthorized=true;
-          try{this.startRagdoll(target,ent,Math.max(.85,Math.min(1.5,dv/23)));}finally{this.__weaponHitAuthorized=was;}
-        }
-      }
-    }
-    WeaponFXV10.use(ent,wid,hits);
-    return result;
-  };
-
-  // Weapon artwork is large, legible and consistent in the bottom equipment bar.
-  const v10Style=document.createElement('style');
-  v10Style.id='weapon-v10-style';
-  v10Style.textContent=[
-    '#hotbar{gap:6px;padding:7px 8px;max-width:min(98vw,920px);overscroll-behavior-x:contain;scroll-snap-type:x proximity}',
-    '#hotbar .slot-btn{width:56px;height:61px;min-width:56px;border-radius:12px;scroll-snap-align:center;background:linear-gradient(155deg,rgba(30,41,59,.93),rgba(2,6,23,.82));border:1px solid color-mix(in srgb,var(--weapon-accent,#94a3b8) 60%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 5px 12px rgba(0,0,0,.28);padding:2px}',
-    '#hotbar .slot-btn.active{border:2px solid var(--weapon-accent,#00e676);background:linear-gradient(155deg,rgba(30,41,59,.98),rgba(15,23,42,.96));box-shadow:0 0 16px color-mix(in srgb,var(--weapon-accent,#00e676) 50%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}',
-    '#hotbar .slot-icon{width:44px;height:42px;display:flex;align-items:center;justify-content:center;margin-top:2px}',
-    '#hotbar .slot-icon svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.62))}',
-    '#hotbar .slot-name{font-size:7px;font-weight:900;line-height:1.05;max-width:53px;text-shadow:0 1px 4px #020617;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '#hotbar .slot-num{font-size:8px;top:2px;right:4px;text-shadow:0 1px 3px #020617}',
-    '#hotbar .slot-btn.locked{opacity:.72;filter:saturate(.6)}',
-    '.weapon-card .weapon-art{width:94px;height:88px;display:flex;align-items:center;justify-content:center}',
-    '.weapon-card .weapon-art svg{width:100%;height:100%;filter:drop-shadow(0 8px 7px rgba(0,0,0,.48))}',
-    '.weapon-card .weapon-preview{height:104px;border-color:var(--weapon-accent,#38bdf8);background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.18),transparent 65%),linear-gradient(125deg,rgba(15,23,42,.8),rgba(30,41,59,.65))}',
-    '@media(max-width:640px){#hotbar{gap:4px;padding:5px}#hotbar .slot-btn{width:49px;min-width:49px;height:56px}#hotbar .slot-icon{width:40px;height:37px}#hotbar .slot-name{font-size:6.5px;max-width:46px}}'
-  ].join('');
-  document.head.appendChild(v10Style);
-  const _buildHotbarV10=UIManager.buildHotbar;
-  UIManager.buildHotbar=function(){
-    _buildHotbarV10.call(this);
-    document.querySelectorAll('#hotbar .slot-btn').forEach((btn,index)=>{
-      const w=WEAPONS[index];if(!w)return;
-      const key=index<9?String(index+1):index===9?'0':index===10?'Q':'R';
-      btn.style.setProperty('--weapon-accent',w.accent);
-      btn.innerHTML='<span class="slot-num">'+key+'</span><span class="slot-icon">'+weaponArtSvg(w.id)+'</span><span class="slot-name">'+w.name+'</span>';
-      btn.title=w.name+' · '+w.shortDesc;
-      btn.setAttribute('aria-label',w.name+' — '+w.shortDesc);
-    });
-  };
-  const _updateHudV10=UIManager.updateHUD;
-  UIManager.updateHUD=function(player,entities){
-    _updateHudV10.call(this,player,entities);
-    document.querySelectorAll('#hotbar .slot-btn').forEach(btn=>{const w=WEAPONS.find(x=>x.id===btn.dataset.wid);if(w)btn.style.setProperty('--weapon-accent',w.accent);});
-  };
-  if(typeof Enhancements!=='undefined')Enhancements.ASSET_VERSION=WEAPON_V10_VERSION;
-  try{GameStorage.setItem('brainrot_assets_ready',WEAPON_V10_VERSION);}catch(_){}
-
-
-
-  // =====================================================================
-  // V11 — Stable locomotion, true multi-floor grounding and ability systems
-  // =====================================================================
-  const WEAPON_V11_VERSION = 'brainrot-weapon-physics-v11';
-  const _getFloorHeightV11Base = Physics.getFloorHeight;
-
-  // The query uses the entity's previous frame height so a jump from below
-  // cannot snap upward onto a floor, while a falling character lands correctly.
-  Physics.getFloorHeight = function(x, z, explicitY) {
-    const queryY = Number.isFinite(explicitY) ? explicitY :
-      Number.isFinite(this.__floorQueryY) ? this.__floorQueryY : 0.4;
-    const queryVY = Number.isFinite(this.__floorQueryVY) ? this.__floorQueryVY : 0;
-    for (const h of (Engine.houses || [])) {
-      if (!h || !h.group) continue;
-      h.group.updateMatrixWorld(true);
-      const local = h.group.worldToLocal(new THREE.Vector3(x, 0, z));
-      if (Math.abs(local.x) > 13.92 || Math.abs(local.z) > 14.82) continue;
-      const rebirth = Number(h.owner && h.owner.rebirth) || 0;
-      const has2 = !!h.floor2 && rebirth >= 2;
-      const has3 = !!h.floor3 && rebirth >= 12;
-      const inHatch = has3 && Math.abs(local.x) < 2.28 && Math.abs(local.z) < 2.28 && queryVY < -0.05;
-      if (has3 && queryY >= FLOOR3_Y - 0.08 && !inHatch) return FLOOR3_Y;
-      if (has2 && queryY >= FLOOR2_Y - 0.08) return FLOOR2_Y;
-      return 0.4;
-    }
-    return _getFloorHeightV11Base.call(this, x, z, explicitY);
-  };
-
-  const WeaponV11 = {
-    vortexes: [],
-    disposeGroup(group) {
-      if (!group) return;
-      group.parent && group.parent.remove(group);
-      group.traverse(obj => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          for (const m of mats) if (m && m.dispose) m.dispose();
-        }
-      });
-    },
-    setCloakOpacity(ent, active) {
-      const root = ent && ent.rig && ent.rig.root;
-      if (!root) return;
-      if (active) {
-        if (ent.__v11CloakMaterials) return;
-        const saved = [];
-        root.traverse(obj => {
-          if (!obj.isMesh || !obj.material) return;
-          const oldMat = obj.material;
-          const newMat = Array.isArray(oldMat) ? oldMat.map(m => m.clone()) : oldMat.clone();
-          saved.push([obj, oldMat, newMat]);
-          obj.material = newMat;
-          const mats = Array.isArray(newMat) ? newMat : [newMat];
-          for (const m of mats) {
-            m.transparent = true;
-            m.opacity = 0.19;
-            m.depthWrite = false;
-            m.needsUpdate = true;
-          }
-        });
-        ent.__v11CloakMaterials = saved;
-      } else if (ent.__v11CloakMaterials) {
-        for (const item of ent.__v11CloakMaterials) {
-          const obj = item[0], oldMat = item[1], newMat = item[2];
-          if (obj.material === newMat) obj.material = oldMat;
-          const mats = Array.isArray(newMat) ? newMat : [newMat];
-          for (const m of mats) if (m && m.dispose) m.dispose();
-        }
-        delete ent.__v11CloakMaterials;
-      }
-    },
-    syncCloak(ent, active) {
-      if (!ent || !ent.rig) return;
-      const on = !!active && (ent.cloakTimer || 0) > 0;
-      if (on) {
-        if (ent.isPlayer) {
-          ent.rig.root.visible = true;
-          this.setCloakOpacity(ent, true);
-        } else {
-          ent.rig.root.visible = false;
-        }
-      } else {
-        this.setCloakOpacity(ent, false);
-        if (!ent.starStatus) ent.rig.root.visible = true;
-      }
-    },
-    mountCape(ent) {
-      if (!ent || !ent.rig || ent.__v11Cape) return;
-      const group = new THREE.Group();
-      const shape = new THREE.Shape();
-      shape.moveTo(-0.32, 0.50);
-      shape.quadraticCurveTo(0, 0.76, 0.32, 0.50);
-      shape.quadraticCurveTo(0.39, -0.12, 0.76, -1.16);
-      shape.quadraticCurveTo(0, -0.88, -0.76, -1.16);
-      shape.quadraticCurveTo(-0.39, -0.12, -0.32, 0.50);
-      const cloth = new THREE.Mesh(
-        new THREE.ShapeGeometry(shape, 16),
-        new THREE.MeshStandardMaterial({color:0x29215f,emissive:0x312e81,emissiveIntensity:0.22,metalness:0.25,roughness:0.32,side:THREE.DoubleSide})
-      );
-      group.add(cloth);
-      const edge = new THREE.Mesh(
-        new THREE.TorusGeometry(0.54,0.025,6,32,Math.PI),
-        new THREE.MeshStandardMaterial({color:0xc4b5fd,metalness:0.62,roughness:0.24,emissive:0x7c3aed,emissiveIntensity:0.4})
-      );
-      edge.rotation.x = Math.PI / 2;
-      edge.position.set(0,-0.92,0.015);
-      group.add(edge);
-      const clasp = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.16,1),
-        new THREE.MeshStandardMaterial({color:0xe9d5ff,emissive:0xa855f7,emissiveIntensity:0.8,metalness:0.5,roughness:0.2})
-      );
-      clasp.position.set(0,0.43,0.07);
-      group.add(clasp);
-      group.position.set(0,1.52,-0.38);
-      group.rotation.x = -0.04;
-      group.userData.v11CloakCape = true;
-      ent.rig.root.add(group);
-      ent.__v11Cape = group;
-    },
-    removeCape(ent) {
-      if (!ent || !ent.__v11Cape) return;
-      const group = ent.__v11Cape;
-      group.parent && group.parent.remove(group);
-      this.disposeGroup(group);
-      delete ent.__v11Cape;
-    },
-    makeWeaponDetail(group, geometry, color, position, opts) {
-      const options = opts || {};
-      const mat = new THREE.MeshStandardMaterial({
-        color: color,
-        metalness: options.metalness === undefined ? 0.55 : options.metalness,
-        roughness: options.roughness === undefined ? 0.24 : options.roughness,
-        emissive: options.emissive || 0,
-        emissiveIntensity: options.emissive ? 0.65 : 0,
-        transparent: !!options.transparent,
-        opacity: options.opacity === undefined ? 1 : options.opacity
-      });
-      const mesh = new THREE.Mesh(geometry, mat);
-      mesh.position.set(position[0],position[1],position[2]);
-      mesh.castShadow = true;
-      group.add(mesh);
-      return mesh;
-    },
-    buildWeaponModel(id, group) {
-      const part = (geo,color,pos,opts) => this.makeWeaponDetail(group,geo,color,pos,opts);
-      const ring = (radius,tube,color,pos,emissive) => {
-        const mesh = part(new THREE.TorusGeometry(radius,tube,8,28),color,pos,{emissive:emissive || 0});
-        mesh.rotation.x = Math.PI/2;
-        return mesh;
-      };
-      if (id === 'tornado') {
-        part(new THREE.CylinderGeometry(0.095,0.14,1.45,12),0x334155,[0,-0.10,0.12]);
-        part(new THREE.CylinderGeometry(0.22,0.28,0.18,12),0x7c3aed,[0,0.64,0.28],{emissive:0x6d28d9});
-        part(new THREE.ConeGeometry(0.42,0.82,16,2,true),0xa78bfa,[0,1.08,0.32],{transparent:true,opacity:0.48,emissive:0x7c3aed});
-        ring(0.36,0.045,0xddd6fe,[0,1.02,0.32],0xa78bfa);
-        ring(0.25,0.035,0x67e8f9,[0,1.31,0.32],0x22d3ee);
-        for (let i=0;i<5;i++) {
-          const a=i*Math.PI*2/5;
-          part(new THREE.SphereGeometry(0.13,10,8),i%2?0x67e8f9:0xc4b5fd,[Math.cos(a)*0.34,1.27+Math.sin(a)*0.10,0.32+Math.sin(a)*0.34],{emissive:i%2?0x0891b2:0x7c3aed});
-        }
-      } else if (id === 'bubble') {
-        part(new THREE.CylinderGeometry(0.085,0.12,1.0,12),0x475569,[0,-0.22,0.12]);
-        part(new THREE.CylinderGeometry(0.15,0.16,0.13,12),0x94a3b8,[0,0.34,0.2]);
-        part(new THREE.SphereGeometry(0.46,20,16),0x67e8f9,[0,0.88,0.25],{transparent:true,opacity:0.30,emissive:0x0891b2,metalness:0.2});
-        ring(0.48,0.035,0xe0f2fe,[0,0.88,0.25],0x67e8f9);
-        for (let i=0;i<4;i++) part(new THREE.SphereGeometry(0.055,8,8),0xffffff,[(i-1.5)*0.16,0.96+(i%2)*0.12,0.62],{emissive:0x67e8f9});
-      } else if (id === 'hammer') {
-        part(new THREE.CylinderGeometry(0.09,0.11,1.25,10),0x78350f,[0,-0.25,0.08]);
-        part(new THREE.BoxGeometry(1.18,0.68,0.62),0x334155,[0,0.72,0.25],{metalness:0.7});
-        part(new THREE.BoxGeometry(0.94,0.48,0.68),0xfbbf24,[0,0.72,0.30],{emissive:0x92400e,metalness:0.6});
-        part(new THREE.OctahedronGeometry(0.32,1),0xfef3c7,[0,1.18,0.31],{emissive:0xf59e0b});
-        for (let i=-1;i<=1;i+=2) part(new THREE.OctahedronGeometry(0.13,0),0xffffff,[i*0.42,0.72,0.66],{emissive:0xfbbf24});
-      } else if (id === 'taser') {
-        part(new THREE.BoxGeometry(0.50,0.16,0.46),0x0f172a,[0,0.13,0.33]);
-        part(new THREE.CylinderGeometry(0.04,0.04,0.36,8),0xfde047,[-0.17,0.12,0.73]);
-        part(new THREE.CylinderGeometry(0.04,0.04,0.36,8),0xfde047,[0.17,0.12,0.73]);
-        ring(0.28,0.04,0x22d3ee,[0,0.10,0.67],0x06b6d4);
-      } else if (id === 'grapple') {
-        part(new THREE.BoxGeometry(0.54,0.22,0.65),0x1e293b,[0,-0.02,0.27],{metalness:0.75});
-        part(new THREE.CylinderGeometry(0.18,0.20,0.18,12),0x38bdf8,[0,0.23,0.56],{emissive:0x0284c7});
-        part(new THREE.TorusGeometry(0.24,0.055,8,24),0xe0f2fe,[0,0.23,0.56],{emissive:0x38bdf8});
-        for (let i=-1;i<=1;i+=2) part(new THREE.ConeGeometry(0.09,0.28,8),0xcbd5e1,[i*0.23,0.22,0.80]);
-      } else if (id === 'flame') {
-        part(new THREE.TorusGeometry(0.42,0.045,8,24),0xffb454,[0,0.12,0.65],{emissive:0xff5722});
-        for (let i=0;i<5;i++) {
-          const flame=part(new THREE.ConeGeometry(0.12+i*0.015,0.48+i*0.06,8),i%2?0xff3d00:0xffc247,[(i-2)*0.16,0.28,0.76],{emissive:0xff5722});
-          flame.rotation.z=(i-2)*0.13;
-        }
-      }
-      group.userData.v11Model = true;
-      return group;
-    },
-    makeBubble(target) {
-      const group = new THREE.Group();
-      const shell = new THREE.Mesh(new THREE.SphereGeometry(1.72,28,20),new THREE.MeshPhysicalMaterial({
-        color:0x67e8f9,transparent:true,opacity:0.24,roughness:0.08,metalness:0.05,
-        transmission:0.65,thickness:0.35,clearcoat:1,clearcoatRoughness:0.05,depthWrite:false
-      }));
-      group.add(shell);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.72,0.045,10,48),new THREE.MeshBasicMaterial({color:0xe0f2fe,transparent:true,opacity:0.9}));
-      ring.rotation.x = Math.PI/2;
-      group.add(ring);
-      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.40,0.025,8,40),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:0.7}));
-      ring2.rotation.x = Math.PI/2.5;
-      group.add(ring2);
-      for (let i=0;i<5;i++) {
-        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));
-        glint.position.set(Math.cos(i*1.256)*1.35,Math.sin(i*1.256)*1.2,0.8);
-        group.add(glint);
-      }
-      Engine.scene.add(group);
-      const floorY = Physics.getFloorHeight(target.x,target.z,target.y);
-      target.bubbleStatus = {group:group,baseY:floorY,elapsed:0,phase:'float',startY:floorY+3.5,fallStartY:floorY+5.7};
-      target.y = floorY+3.5;
-      target.vx = target.vy = target.vz = 0;
-      target.onGround = false;
-      return true;
-    },
-    makeStar(target) {
-      const group = new THREE.Group();
-      const shape = new THREE.Shape();
-      for (let i=0;i<10;i++) {
-        const a=-Math.PI/2+i*Math.PI/5;
-        const r=i%2===0?1.62:0.72;
-        const x=Math.cos(a)*r, y=Math.sin(a)*r;
-        if (i===0) shape.moveTo(x,y); else shape.lineTo(x,y);
-      }
-      shape.closePath();
-      const geometry = new THREE.ExtrudeGeometry(shape,{depth:0.34,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:0.10,bevelThickness:0.10});
-      const main = new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xf59e0b,emissiveIntensity:0.7,metalness:0.25,roughness:0.22}));
-      main.position.z=-0.17;
-      group.add(main);
-      const glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.42,1),new THREE.MeshBasicMaterial({color:0xffffff}));
-      glint.position.set(0,0,0.33);
-      group.add(glint);
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(1.85,0.06,8,48),new THREE.MeshBasicMaterial({color:0xfef08a,transparent:true,opacity:0.9}));
-      halo.rotation.x=Math.PI/2;
-      halo.position.z=0.22;
-      group.add(halo);
-      Engine.scene.add(group);
-      target.starStatus = {group:group,time:4,elapsed:0};
-      target.vx = target.vy = target.vz = 0;
-      target.rig.root.visible = false;
-      return true;
-    },
-    makeElectric(target) {
-      const group = new THREE.Group();
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.22,0.055,8,36),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:0.9}));
-      ring.rotation.x=Math.PI/2;
-      group.add(ring);
-      for(let i=0;i<6;i++){
-        const ball=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),new THREE.MeshBasicMaterial({color:i%2?0xfef08a:0x67e8f9}));
-        group.add(ball);
-      }
-      Engine.scene.add(group);
-      target.electricStatus={group:group,time:3,arcTimer:0,phase:0};
-      target.vx=target.vy=target.vz=0;
-      target.onGround=false;
-      return true;
-    },
-    makeBurn(target) {
-      if (!target || !target.rig || target.burnVisual) return;
-      const group=new THREE.Group();
-      for(let i=0;i<6;i++){
-        const cone=new THREE.Mesh(new THREE.ConeGeometry(0.13+(i%3)*0.035,0.55+(i%2)*0.20,7),new THREE.MeshBasicMaterial({
-          color:i%2?0xff3d00:0xffc247,transparent:true,opacity:0.90,depthWrite:false
-        }));
-        cone.position.set(Math.cos(i*Math.PI/3)*0.52,0.55+(i%2)*0.45,Math.sin(i*Math.PI/3)*0.48);
-        cone.rotation.z=(Math.random()-0.5)*0.30;
-        group.add(cone);
-      }
-      group.position.set(0,0.35,0);
-      target.rig.root.add(group);
-      target.burnVisual=group;
-    },
-    spawnTornado(owner) {
-      const forward=new THREE.Vector3(0,0,1).applyQuaternion(owner.rig.root.quaternion).normalize();
-      const x=owner.x+forward.x*4.8, z=owner.z+forward.z*4.8;
-      const floorY=Physics.getFloorHeight(x,z,owner.y);
-      const root=new THREE.Group();
-      const funnel=new THREE.Mesh(new THREE.CylinderGeometry(0.38,3.35,5.5,32,8,true),new THREE.MeshBasicMaterial({
-        color:0x8b5cf6,transparent:true,opacity:0.20,side:THREE.DoubleSide,depthWrite:false
-      }));
-      funnel.position.y=2.75;
-      root.add(funnel);
-      const core=new THREE.Mesh(new THREE.ConeGeometry(1.0,4.8,24,3,true),new THREE.MeshBasicMaterial({
-        color:0xc4b5fd,transparent:true,opacity:0.23,side:THREE.DoubleSide,depthWrite:false
-      }));
-      core.position.y=2.5;
-      root.add(core);
-      const rings=[];
-      for(let i=0;i<6;i++){
-        const radius=0.65+i*0.43;
-        const torus=new THREE.Mesh(new THREE.TorusGeometry(radius,0.045+(i%2)*0.02,8,40),new THREE.MeshBasicMaterial({
-          color:i%2?0x67e8f9:0xc4b5fd,transparent:true,opacity:0.90
-        }));
-        torus.position.y=0.45+i*0.82;
-        torus.rotation.x=Math.PI/2;
-        root.add(torus);
-        rings.push(torus);
-      }
-      const clouds=[];
-      for(let i=0;i<18;i++){
-        const a=i*Math.PI*2/18, level=(i%6)/5;
-        const radius=2.35+level*0.58;
-        const puff=new THREE.Mesh(new THREE.SphereGeometry(0.36+(i%3)*0.06,10,8),new THREE.MeshBasicMaterial({
-          color:i%3?0x94a3b8:0xdbeafe,transparent:true,opacity:0.54,depthWrite:false
-        }));
-        puff.position.set(Math.cos(a)*radius,0.55+level*4.35,Math.sin(a)*radius);
-        root.add(puff);
-        clouds.push({mesh:puff,phase:a,radius:radius,level:level});
-      }
-      const particles=[];
-      for(let i=0;i<22;i++){
-        const a=i*Math.PI*2/22;
-        const bead=new THREE.Mesh(new THREE.SphereGeometry(0.10+(i%3)*0.035,8,8),new THREE.MeshBasicMaterial({
-          color:i%2?0x67e8f9:0xf5f3ff,transparent:true,opacity:0.9
-        }));
-        root.add(bead);
-        particles.push({mesh:bead,phase:a,radius:0.75+(i%5)*0.53,height:0.55+(i%7)*0.68});
-      }
-      root.position.set(x,floorY,z);
-      Engine.scene.add(root);
-      this.vortexes.push({root:root,life:3.9,owner:owner,x:x,z:z,floorY:floorY});
-      const effect=this.vortexes[this.vortexes.length-1];
-      effect.life=3.9; effect.owner=owner; effect.x=x; effect.z=z; effect.floorY=floorY;
-      effect.rings=rings; effect.clouds=clouds; effect.particles=particles;
-      return effect;
-    },
-    releaseVortexTarget(ent,effect){
-      if(!ent||!ent.vortexState||ent.vortexState.effect!==effect)return;
-      const dx=ent.x-effect.x,dz=ent.z-effect.z,d=Math.hypot(dx,dz)||1;
-      const nx=dx/d,nz=dz/d,tx=-nz,tz=nx;
-      ent.vx=nx*20+tx*7;ent.vz=nz*20+tz*7;ent.vy=18.5;
-      ent.onGround=false;ent.stunTimer=Math.max(ent.stunTimer||0,0.35);
-      ent.vortexState=null;
-      if(ent.carrying&&Game.dropCarriedBrainrot)Game.dropCarriedBrainrot(ent);
-      if(ent.rig)ent.rig.root.position.set(ent.x,ent.y,ent.z);
-      Engine.spawnSparks(ent.x,ent.y+1.3,ent.z,0xc4b5fd,18);
-    },
-    updateVortexTarget(ent,dt,effect) {
-      let state=ent.vortexState;
-      if(!state || state.effect!==effect) return;
-      state.elapsed+=dt;
-      state.angle+=dt*5.3;
-      state.radius=Math.max(1.05,state.radius-dt*2.55);
-      const centerX=effect.x, centerZ=effect.z;
-      ent.x=centerX+Math.cos(state.angle)*state.radius;
-      ent.z=centerZ+Math.sin(state.angle)*state.radius;
-      ent.y=state.floorY+1.0+Math.sin(state.elapsed*6.5)*0.32;
-      ent.vx=ent.vy=ent.vz=0;
-      ent.onGround=false;
-      ent.rig.root.position.set(ent.x,ent.y,ent.z);
-      if(state.elapsed>=2.35)this.releaseVortexTarget(ent,effect);
-    },
-    pickTarget(owner,range,cone,aimAssist) {
-      const forward=new THREE.Vector3(0,0,1).applyQuaternion(owner.rig.root.quaternion).normalize();
-      let best=null,bestScore=Infinity;
-      for(const target of (Game.entities||[])){
-        if(!target||target===owner||target.cloakTimer>0||!target.rig||target.starStatus||target.bubbleStatus) continue;
-        const dx=target.x-owner.x,dz=target.z-owner.z,dist=Math.hypot(dx,dz);
-        if(dist>range||dist<0.05) continue;
-        const dot=(dx/dist)*forward.x+(dz/dist)*forward.z;
-        if(dist>2.4 && dot<(aimAssist?-0.08:cone)) continue;
-        const score=dist+(1-dot)*(aimAssist?8:3);
-        if(score<bestScore){bestScore=score;best=target;}
-      }
-      return best;
-    },
-    showHit(owner,target,id) {
-      if (!target) return;
-      if (target.carrying && id!=='bubble' && Game.dropCarriedBrainrot) Game.dropCarriedBrainrot(target);
-      try {
-        const prior=Physics.__floorQueryY,priorVY=Physics.__floorQueryVY;
-        Physics.__floorQueryY=target.y||0;
-        Physics.__floorQueryVY=0;
-        WeaponFXV10.impact(owner,target,id);
-        Physics.__floorQueryY=prior;
-        Physics.__floorQueryVY=priorVY;
-      } catch(_) {}
-      if(owner.isPlayer){Game.hitstopTimer=0.025;Engine.camState.shake=id==='hammer'?0.5:0.32;}
-    },
-    grappleToScreen(owner,x,y) {
-      if(!owner||!Engine.renderer||!Engine.camera)return false;
-      const canvas=Engine.renderer.domElement;
-      const rect=canvas.getBoundingClientRect();
-      const px=Number.isFinite(x)?x:(rect.left+rect.width*0.5);
-      const py=Number.isFinite(y)?y:(rect.top+rect.height*0.5);
-      const ndc=new THREE.Vector2(((px-rect.left)/rect.width)*2-1,-((py-rect.top)/rect.height)*2+1);
-      const raycaster=new THREE.Raycaster();
-      raycaster.setFromCamera(ndc,Engine.camera);
-      const hereY=Physics.getFloorHeight(owner.x,owner.z,owner.y);
-      const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-hereY);
-      const point=new THREE.Vector3();
-      let hit=raycaster.ray.intersectPlane(plane,point);
-      if(!hit){
-        const dir=raycaster.ray.direction.clone();dir.y=0;
-        if(dir.lengthSq()<0.0001) dir.set(0,0,1);
-        dir.normalize();
-        point.set(owner.x+dir.x*15,hereY,owner.z+dir.z*15);
-      }
-      let dx=point.x-owner.x,dz=point.z-owner.z,d=Math.hypot(dx,dz);
-      if(d<1.15){
-        const dir=new THREE.Vector3(0,0,1).applyQuaternion(owner.rig.root.quaternion);
-        dx=dir.x*4;dz=dir.z*4;d=4;
-      }
-      const maxRange=15;
-      if(d>maxRange){dx=dx/d*maxRange;dz=dz/d*maxRange;}
-      const tx=owner.x+dx,tz=owner.z+dz;
-      const targetFloor=Physics.getFloorHeight(tx,tz,owner.y);
-      owner.grappleTarget={x:tx,z:tz,y:targetFloor};
-      Engine.spawnSparks(owner.x,owner.y+1.5,owner.z,0x38bdf8,12);
-      if(owner.isPlayer) UIManager.toast('🪝 تم تثبيت الخطاف — تسحبك الأداة تدريجيًا إلى النقطة المحددة.');
-      return true;
-    },
-    update(dt) {
-      const entities=Game.entities||[];
-      for(const effect of this.vortexes){
-        effect.life-=dt;
-        effect.root.rotation.y+=dt*1.8;
-        for(let i=0;i<effect.rings.length;i++) effect.rings[i].rotation.z+=(i%2?1:-1)*dt*(2.8+i*0.22);
-        for(const p of effect.clouds){
-          p.phase+=dt*(2.5+p.level*1.5);
-          p.mesh.position.x=Math.cos(p.phase)*p.radius;
-          p.mesh.position.z=Math.sin(p.phase)*p.radius;
-          p.mesh.scale.setScalar(0.88+Math.sin(p.phase*2)*0.16);
-        }
-        for(const p of effect.particles){
-          p.phase+=dt*(4.0+p.radius);
-          p.mesh.position.set(Math.cos(p.phase)*p.radius,p.height+Math.sin(p.phase*1.8)*0.16,Math.sin(p.phase)*p.radius);
-        }
-        for(const ent of entities){
-          if(!ent||ent===effect.owner||!ent.rig||ent.cloakTimer>0||ent.starStatus||ent.bubbleStatus||ent.electricStatus) continue;
-          if(!ent.vortexState){
-            const dx=ent.x-effect.x,dz=ent.z-effect.z,dist=Math.hypot(dx,dz);
-            if(dist<=8.6 && Math.abs((ent.y||0)-(effect.floorY||0))<=3.2){
-              const floor=Physics.getFloorHeight(ent.x,ent.z,ent.y);
-              ent.vortexState={effect:effect,elapsed:0,angle:Math.atan2(dz,dx),radius:Math.max(1.25,dist),floorY:floor};
-            }
-          }
-          if(ent.vortexState && ent.vortexState.effect===effect) this.updateVortexTarget(ent,dt,effect);
-        }
-        if(effect.life<=0){
-          // Never leave an entity locked if the funnel expires before its swirl completes.
-          for(const ent of entities)if(ent&&ent.vortexState&&ent.vortexState.effect===effect)this.releaseVortexTarget(ent,effect);
-          this.disposeGroup(effect.root);
-          const index=this.vortexes.indexOf(effect);
-          if(index>=0)this.vortexes.splice(index,1);
-        }
-      }
-      for(const ent of entities){
-        if(!ent||!ent.rig) continue;
-        if(ent.bubbleStatus){
-          const st=ent.bubbleStatus;
-          st.elapsed+=dt;
-          if(st.phase==='float'){
-            const p=Math.min(1,st.elapsed/6);
-            ent.y=st.baseY+3.5+p*2.2+Math.sin(st.elapsed*2.2)*0.12;
-            if(st.elapsed>=6){st.phase='fall';st.elapsed=0;st.fallStartY=ent.y;}
-          } else {
-            const p=Math.min(1,st.elapsed/1.05);
-            const ease=p*p*(3-2*p);
-            ent.y=st.fallStartY+(st.baseY-st.fallStartY)*ease;
-            if(p>=1){
-              this.disposeGroup(st.group);
-              ent.bubbleStatus=null;
-              ent.y=st.baseY;ent.vx=ent.vy=ent.vz=0;ent.onGround=true;
-              ent.squashTimer=0.34;ent.stunTimer=Math.max(ent.stunTimer||0,0.38);
-              Engine.spawnDust(ent.x,ent.y,ent.z);
-              Engine.spawnSparks(ent.x,ent.y+0.6,ent.z,0x67e8f9,16);
-            }
-          }
-          if(st.group){
-            st.group.position.set(ent.x,ent.y+1.15,ent.z);
-            st.group.rotation.y+=dt*0.7;
-            st.group.children[1].rotation.z+=dt*1.2;
-          }
-          ent.rig.root.position.set(ent.x,ent.y,ent.z);
-        }
-        if(ent.starStatus){
-          const st=ent.starStatus;
-          st.time-=dt;st.elapsed+=dt;
-          st.group.position.set(ent.x,ent.y+1.7,ent.z);
-          st.group.rotation.y+=dt*1.65;
-          const scale=1+Math.sin(st.elapsed*8)*0.06;
-          st.group.scale.setScalar(scale);
-          ent.rig.root.visible=false;
-          if(st.time<=0){
-            this.disposeGroup(st.group);
-            ent.starStatus=null;
-            ent.rig.root.visible=ent.cloakTimer>0?ent.isPlayer:true;
-            ent.squashTimer=0.12;
-            Engine.spawnSparks(ent.x,ent.y+1.5,ent.z,0xfacc15,22);
-          }
-        }
-        if(ent.electricStatus){
-          const st=ent.electricStatus;
-          st.time-=dt;st.phase+=dt*7;st.arcTimer-=dt;
-          st.group.position.set(ent.x,ent.y+1.2,ent.z);
-          st.group.rotation.y+=dt*2.4;
-          for(let i=1;i<st.group.children.length;i++){
-            const a=st.phase+i*1.047;
-            st.group.children[i].position.set(Math.cos(a)*1.18,Math.sin(a*1.4)*0.62,Math.sin(a)*0.82);
-          }
-          if(st.arcTimer<=0){
-            st.arcTimer=0.20;
-            const a=new THREE.Vector3(ent.x-0.55,ent.y+1.3,ent.z+0.25);
-            const b=new THREE.Vector3(ent.x+0.55,ent.y+2.1,ent.z-0.25);
-            try{WeaponFXV10.lightning(a,b,0x22d3ee);}catch(_){}
-          }
-          if(st.time<=0){
-            this.disposeGroup(st.group);
-            ent.electricStatus=null;
-            ent.stunTimer=Math.max(ent.stunTimer||0,0.18);
-            Engine.spawnSparks(ent.x,ent.y+1.3,ent.z,0x22d3ee,14);
-          }
-        }
-        if(ent.burnControlTimer>0){
-          ent.burnControlTimer=Math.max(0,ent.burnControlTimer-dt);
-          if(ent.burnVisual){
-            ent.burnVisual.rotation.y+=dt*2.0;
-            ent.burnVisual.children.forEach((c,i)=>{c.scale.y=0.82+Math.sin((performance.now()*0.006)+i)*0.25;});
-          }
-          if(ent.burnControlTimer<=0&&ent.burnVisual){
-            this.disposeGroup(ent.burnVisual);
-            ent.burnVisual=null;
-          }
-        }
-        if(ent.vortexState) ent.rig.root.position.set(ent.x,ent.y,ent.z);
-      }
-    }
-  };
-
-  // Add one more layer of recognizable 3D hardware to the equipped models.
-  const _createWeaponMeshV11Base=ProceduralAssets.createWeaponMesh;
-  ProceduralAssets.createWeaponMesh=function(id){
-    const group=_createWeaponMeshV11Base.call(this,id);
-    if(!group||group.userData.v11Model)return group;
-    WeaponV11.buildWeaponModel(id,group);
-    if(id==='cloak')group.visible=false;
-    return group;
-  };
-
-  // The cloak is a back accessory, not a hand-held item. Changing equipment cancels it.
-  const _equipWeaponV11Base=Game.equipWeapon;
-  Game.equipWeapon=function(ent,id){
-    if(ent){
-      ent.cloakTimer=0;
-      WeaponV11.syncCloak(ent,false);
-      WeaponV11.removeCape(ent);
-    }
-    _equipWeaponV11Base.call(this,ent,id);
-    if(ent&&id==='cloak'){
-      if(ent.weaponMesh)ent.weaponMesh.visible=false;
-      WeaponV11.mountCape(ent);
-    }
-  };
-
-  // A stable yaw-only facing rule prevents accidental pitch/roll spins during normal walking.
-  const _animationUpdateV11Base=AnimationSystem.updateEntity;
-  AnimationSystem.updateEntity=function(ent,dt,t){
-    _animationUpdateV11Base.call(this,ent,dt,t);
-    if(!ent||!ent.rig||ent.isClimbing||ent.starStatus||ent.bubbleStatus||ent.electricStatus||ent.vortexState) return;
-    if((ent.ragdollTimer||0)>0.02||(ent.ragdollBlend||0)>0.04||(ent.stunTimer||0)>0.02) return;
-    const speed=Math.hypot(ent.vx||0,ent.vz||0);
-    if(!Number.isFinite(ent.v11FacingYaw))ent.v11FacingYaw=ent.rig.root.rotation.y||0;
-    if(speed>0.45){
-      const desired=Math.atan2(ent.vx,ent.vz);
-      const diff=Math.atan2(Math.sin(desired-ent.v11FacingYaw),Math.cos(desired-ent.v11FacingYaw));
-      ent.v11FacingYaw+=diff*(1-Math.exp(-dt*9.0));
-    }
-    ent.rig.root.rotation.set(0,ent.v11FacingYaw,0);
-  };
-
-  // Physics wrapper: floor queries are height-aware, special states lock safely,
-  // flame reverses the local controls, and the grapple pulls toward a screen point.
-  const _moveEntityV11Base=Physics.moveEntity;
-  Physics.moveEntity=function(ent,mx,mz,dt){
-    if(!ent||!ent.rig)return _moveEntityV11Base.call(this,ent,mx,mz,dt);
-    if(ent.isClimbing)return _moveEntityV11Base.call(this,ent,mx,mz,dt);
-    if(ent.bubbleStatus||ent.starStatus||ent.electricStatus||ent.vortexState){
-      ent.vx=ent.vy=ent.vz=0;
-      return;
-    }
-    let moveX=Number.isFinite(mx)?mx:0,moveZ=Number.isFinite(mz)?mz:0;
-    if(ent.isPlayer&&(ent.burnControlTimer||0)>0){moveX=-moveX;moveZ=-moveZ;}
-    if(ent.grappleTarget){
-      const dx=ent.grappleTarget.x-ent.x,dz=ent.grappleTarget.z-ent.z,d=Math.hypot(dx,dz);
-      if(d<1.05){
-        ent.grappleTarget=null;
-        moveX=0;moveZ=0;
-      }else{
-        moveX=dx/d;moveZ=dz/d;
-      }
-    }
-    if(!Number.isFinite(ent.x)||!Number.isFinite(ent.y)||!Number.isFinite(ent.z)){
-      ent.x=0;ent.y=0.4;ent.z=0;ent.vx=ent.vy=ent.vz=0;
-    }
-    const previousY=ent.y,previousVY=ent.vy;
-    const oldY=this.__floorQueryY,oldVY=this.__floorQueryVY;
-    this.__floorQueryY=previousY;
-    this.__floorQueryVY=previousVY;
-    try{
-      return _moveEntityV11Base.call(this,ent,moveX,moveZ,dt);
-    }finally{
-      this.__floorQueryY=oldY;
-      this.__floorQueryVY=oldVY;
-    }
-  };
-
-  // Real attack states for the requested fantasy tools; ordinary tools keep
-  // their existing V10 hit handling and cooldown behavior.
-  const _performAttackV11Base=Game.performAttack;
-  Game.performAttack=function(ent,overrideId=null,aimAssist=false){
-    if(!ent)return _performAttackV11Base.call(this,ent,overrideId,aimAssist);
-    const wid=overrideId||ent.activeWeapon;
-    const special=['trap','grapple','taser','cloak','flame','hammer','bubble','tornado'];
-    if(!special.includes(wid))return _performAttackV11Base.call(this,ent,overrideId,aimAssist);
-    if(ent.weaponCd>0||ent.stunTimer>0)return;
-    const weapon=WEAPONS.find(w=>w.id===wid);
-    if(!weapon)return;
-    ent.weaponCd=weapon.cd;
-    ent.attackTimer=0.34;
-
-    if(wid==='trap'){
-      const count=typeof activeTrapCount==='function'?activeTrapCount(ent):0;
-      if(count>=3){ent.weaponCd=0;if(ent.isPlayer)UIManager.toast('وضعت ثلاثة فخاخ بالفعل.');return;}
-      const forward=new THREE.Vector3(0,0,1).applyQuaternion(ent.rig.root.quaternion);
-      const x=ent.x+forward.x*1.55,z=ent.z+forward.z*1.55;
-      const floor=Physics.getFloorHeight(x,z,ent.y);
-      const trapMesh=makeBearTrapMesh();
-      trapMesh.position.set(x,floor+0.08,z);
-      trapMesh.rotation.y=ent.rig.root.rotation.y;
-      Engine.scene.add(trapMesh);
-      Engine.traps.push({owner:ent,mesh:trapMesh,life:60,bearTrap:true,triggered:false});
-      if(ent.isPlayer){UIManager.toast('تم نصب الفخ على الطابق الحالي.');SaveSystem.save(ent,ent.house);}
-      if(typeof AudioSynth.trapPlace==='function')AudioSynth.trapPlace();
-      Engine.spawnSparks(x,floor+0.35,z,0xf59e0b,12);
-      return;
-    }
-
-    if(wid==='cloak'){
-      ent.cloakTimer=2.0;
-      WeaponV11.syncCloak(ent,true);
-      if(ent.isPlayer)UIManager.toast('عباءة الإخفاء مفعّلة — ثانيتان.');
-      return;
-    }
-
-    if(wid==='grapple'){
-      const point=Game.__grapplePointer||null;
-      WeaponV11.grappleToScreen(ent,point&&point.x,point&&point.y);
-      return;
-    }
-
-    if(wid==='tornado'){
-      WeaponV11.spawnTornado(ent);
-      AudioSynth.taser();
-      if(ent.isPlayer){UIManager.toast('🌪️ أطلقت إعصارًا دوّارًا يسحب الخصوم ثم يقذفهم!');Engine.camState.shake=0.28;}
-      return;
-    }
-
-    if(wid==='taser'){
-      const target=WeaponV11.pickTarget(ent,32,0.18,!!aimAssist);
-      if(!target){if(ent.isPlayer)UIManager.toast('لا يوجد هدف داخل مدى التيزر.');return;}
-      WeaponV11.showHit(ent,target,wid);
-      WeaponV11.makeElectric(target);
-      AudioSynth.taser();
-      if(ent.isPlayer)UIManager.toast('⚡ صعق الهدف لمدة 3 ثوانٍ!');
-      return;
-    }
-
-    if(wid==='bubble'){
-      const target=WeaponV11.pickTarget(ent,13.5,-0.02,!!aimAssist);
-      if(!target){if(ent.isPlayer)UIManager.toast('🫧 لم تصب الفقاعة أي خصم.');return;}
-      WeaponV11.showHit(ent,target,wid);
-      WeaponV11.makeBubble(target);
-      AudioSynth.taser();
-      if(ent.isPlayer)UIManager.toast('🫧 حُبس الخصم داخل فقاعة — 6 ثوانٍ ثم سقوط!');
-      return;
-    }
-
-    if(wid==='hammer'){
-      const target=WeaponV11.pickTarget(ent,8.5,0.05,!!aimAssist);
-      if(!target){if(ent.isPlayer)UIManager.toast('🔨 اقترب من الخصم واضربه بمطرقة النجوم.');return;}
-      WeaponV11.showHit(ent,target,wid);
-      WeaponV11.makeStar(target);
-      AudioSynth.slap();
-      if(ent.isPlayer)UIManager.toast('⭐ تحول الخصم إلى نجمة لمدة 4 ثوانٍ!');
-      return;
-    }
-
-    if(wid==='flame'){
-      const target=WeaponV11.pickTarget(ent,9.5,0.08,!!aimAssist);
-      if(!target){if(ent.isPlayer)UIManager.toast('🔥 لا يوجد خصم في مدى الصفعة.');return;}
-      WeaponV11.showHit(ent,target,wid);
-      target.burnControlTimer=3.5;
-      WeaponV11.makeBurn(target);
-      const dx=target.x-ent.x,dz=target.z-ent.z,d=Math.hypot(dx,dz)||1;
-      target.vx=(dx/d)*9;target.vz=(dz/d)*9;target.vy=5.5;
-      target.onGround=false;
-      AudioSynth.slap();
-      if(ent.isPlayer)UIManager.toast('🔥 احترق الخصم وانعكس تحكمه لمدة 3.5 ثوانٍ!');
-      return;
-    }
-  };
-
-  // Desktop/touch canvas taps choose the grapple destination. The attack button
-  // and pointer-lock mode use the screen centre as their aiming point.
-  Game.__grapplePointer=null;
-  WeaponV11.bindPointer=function(){
-    const canvas=Engine.renderer&&Engine.renderer.domElement;
-    if(!canvas||canvas.__v11GrappleBound)return;
-    canvas.__v11GrappleBound=true;
-    canvas.addEventListener('pointerdown',ev=>{
-      const player=Game.player;
-      if(!Engine.started||!player||player.activeWeapon!=='grapple')return;
-      if(ev.target!==canvas)return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      const locked=document.pointerLockElement===canvas;
-      Game.__grapplePointer=locked?{x:innerWidth/2,y:innerHeight/2}:{x:ev.clientX,y:ev.clientY};
-      Game.performAttack(player,'grapple',true);
-      Game.__grapplePointer=null;
-    },true);
-  };
-  const _gameInitV11Base=Game.init;
-  Game.init=function(){
-    const result=_gameInitV11Base.apply(this,arguments);
-    WeaponV11.bindPointer();
-    return result;
-  };
-
-  // Keep the 15-joint character gait, but use a smooth, yaw-only facing update.
-  const _updatePoolsV11Base=Engine.updatePools;
-  Engine.updatePools=function(dt){
-    _updatePoolsV11Base.call(this,dt);
-    WeaponV11.update(dt);
-  };
-
-  if (typeof Enhancements!=='undefined') Enhancements.ASSET_VERSION=WEAPON_V11_VERSION;
-  try{GameStorage.setItem('brainrot_assets_ready',WEAPON_V11_VERSION);}catch(_){}
-
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
       SaveSystem.save(Game.player, Game.player.house);
@@ -7796,6 +6840,965 @@
 
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // =====================================================================
+  // V10 — Premium weapon artwork, 3D model details, impact FX and hit gate
+  // =====================================================================
+  const WEAPON_V10_VERSION = 'brainrot-weapons-v10';
+  const V10_ACCENT = {
+    bat:'#d6a15d',slap:'#cbd5e1',trap:'#f59e0b',coil:'#22d3ee',
+    grapple:'#38bdf8',taser:'#facc15',cloak:'#a78bfa',flame:'#fb6b22',
+    laser:'#fb1748',hammer:'#fbbf24',bubble:'#67e8f9',tornado:'#c4b5fd'
+  };
+  const V10_ART = {
+    bat:'<g transform="rotate(28 64 64)"><path d="M56 13Q58 4 67 6L76 12 68 99 58 111 51 102Z" fill="url(#wood)" stroke="#422714" stroke-width="4"/><path d="m56 26 13-1m-14 12 13-1m-14 12 13-1" stroke="#f6d6a5" stroke-width="3"/><path d="m54 83 15-2-2 20-15 3Z" fill="#e2e8f0" stroke="#475569" stroke-width="3"/><path d="m54 90 13-2m-14 8 13-2" stroke="#64748b" stroke-width="2"/></g>',
+    slap:'<path d="m37 93-8-31q-2-9 5-11 7-2 11 9l-3-31q0-10 8-10 9 0 10 10l2 27 5-30q2-9 10-7 8 2 6 11l-5 31 9-18q5-8 12-3 7 5 2 14L83 91l-17 18Z" fill="url(#steel)" stroke="#334155" stroke-width="4" stroke-linejoin="round"/><path d="m39 94 44-4-8 24-39-7Z" fill="#475569" stroke="#cbd5e1" stroke-width="3"/><circle cx="55" cy="89" r="5" fill="#facc15"/><circle cx="72" cy="87" r="5" fill="#38bdf8"/>',
+    trap:'<path d="m20 76 10-24 13 8 9-19 13 16 14-18 6 23 19-1 1 23-28 21-40-7Z" fill="url(#steel)" stroke="#334155" stroke-width="5"/><circle cx="63" cy="70" r="23" fill="#1e293b" stroke="#f59e0b" stroke-width="7"/><circle cx="63" cy="70" r="8" fill="#020617" stroke="#fef3c7" stroke-width="3"/><path d="m43 29 10 17m23-19-6 19M16 49l16 8m66-5 16-10" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>',
+    coil:'<path d="M41 15h43v13H41Zm0 84h43v13H41Z" fill="url(#steel)" stroke="#334155" stroke-width="4"/><path d="M63 27C17 36 109 43 63 54S109 75 63 82 109 97 63 102" fill="none" stroke="#0891b2" stroke-width="13" stroke-linecap="round"/><path d="M63 27C17 36 109 43 63 54S109 75 63 82 109 97 63 102" fill="none" stroke="#cffafe" stroke-width="4"/><circle cx="63" cy="11" r="8" fill="#22d3ee" stroke="#e0f2fe" stroke-width="3"/>',
+    grapple:'<g transform="rotate(-20 64 64)"><path d="M29 31h62l8 17-14 22-19 5-3 31H43l4-31-18-14Z" fill="url(#steel)" stroke="#1e293b" stroke-width="5"/><path d="M42 39h42l-5 13H40Z" fill="#0f172a" stroke="#7dd3fc" stroke-width="3"/><path d="M82 39q29-18 30-33 0-8-8-7-10 2-5 13" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/><path d="M82 39q29-18 30-33" fill="none" stroke="#38bdf8" stroke-width="3"/><circle cx="56" cy="58" r="9" fill="#38bdf8" stroke="#e0f2fe" stroke-width="3"/></g>',
+    taser:'<g transform="rotate(-18 64 64)"><path d="M23 30h65l12 15-10 24-25 2-7 23H34l8-29-19-12Z" fill="url(#steel)" stroke="#1e293b" stroke-width="4"/><path d="m40 69 27 1-9 38H33Z" fill="#334155" stroke="#94a3b8" stroke-width="4"/><path d="M39 39h43l7 9-7 9H38Z" fill="#facc15" stroke="#fef3c7" stroke-width="3"/><path d="m72 10-13 25h14l-8 22 26-31H76l8-16Z" fill="#fde047" stroke="#fff7ae" stroke-width="2"/></g>',
+    cloak:'<path d="m42 23 22-14 22 14 20 84q-42 19-84 0Z" fill="url(#violet)" stroke="#c4b5fd" stroke-width="5"/><path d="M42 23 64 51l22-28M64 51v57M34 63q30 20 60 0M29 88q35 17 70 0" fill="none" stroke="#ddd6fe" stroke-width="4"/><circle cx="64" cy="28" r="10" fill="#f5d0fe" stroke="#6d28d9" stroke-width="4"/><path d="m64 1 6 12 13 2-10 9 3 13-12-7-11 7 3-13-10-9 13-2Z" fill="#fde68a"/>',
+    flame:'<path d="M64 8q24 33 13 48 20-16 26 10 12 41-35 49-46 4-44-38 0-24 23-42-3 26 11 30 10-18 6-57Z" fill="url(#fire)" stroke="#fed7aa" stroke-width="4"/><path d="M65 58q22 23 4 41-20 5-21-13 1-14 14-23 0 12 9 14Z" fill="#fff7ae"/>',
+    laser:'<path d="M14 47h79l18 15-18 16H14L5 63Z" fill="url(#steel)" stroke="#1e293b" stroke-width="5"/><path d="M28 36h55l10 11H26Z" fill="#334155" stroke="#94a3b8" stroke-width="3"/><circle cx="42" cy="63" r="14" fill="#020617" stroke="#fb7185" stroke-width="5"/><circle cx="42" cy="63" r="7" fill="#ff1744"/><circle cx="81" cy="63" r="14" fill="#020617" stroke="#fb7185" stroke-width="5"/><circle cx="81" cy="63" r="7" fill="#ff1744"/><path d="m96 63 28-16v32Z" fill="#ef4444" opacity=".45"/>',
+    hammer:'<g transform="rotate(25 64 64)"><path d="M55 52h18v62H55Z" fill="url(#wood)" stroke="#422714" stroke-width="4"/><path d="M15 17h98l-1 43H18Z" fill="url(#steel)" stroke="#334155" stroke-width="5"/><path d="M26 25h75M23 51h82" stroke="#f8fafc" stroke-width="4" opacity=".85"/><path d="m64 3 7 13 14 2-11 10 3 14-13-8-13 8 3-14-11-10 14-2Z" fill="#facc15" stroke="#fff7ae" stroke-width="3"/></g>',
+    bubble:'<path d="m57 58-20 54 13 5 22-54Z" fill="url(#steel)" stroke="#334155" stroke-width="4"/><circle cx="66" cy="42" r="31" fill="#67e8f9" fill-opacity=".38" stroke="#cffafe" stroke-width="5"/><circle cx="66" cy="42" r="23" fill="none" stroke="#0891b2" stroke-width="2"/><ellipse cx="53" cy="29" rx="9" ry="13" fill="#fff" opacity=".8"/><circle cx="97" cy="19" r="9" fill="#a5f3fc" stroke="#fff" stroke-width="3"/><circle cx="28" cy="55" r="6" fill="#bae6fd" stroke="#fff" stroke-width="2"/>',
+    tornado:'<path d="M19 22q84-25 82 7-1 27-58 20-39-5-21 18 16 19 54 6 29-10 18 14-9 20-51 20" fill="none" stroke="#8b5cf6" stroke-width="12" stroke-linecap="round"/><path d="M19 22q84-25 82 7-1 27-58 20-39-5-21 18 16 19 54 6 29-10 18 14-9 20-51 20" fill="none" stroke="#ede9fe" stroke-width="4" stroke-linecap="round"/><path d="m30 16 17-12 17 12m-7 31 18-13 18 13m-51 34 17-12 17 12" fill="none" stroke="#67e8f9" stroke-width="5" stroke-linecap="round"/>'
+  };
+  function weaponArtSvg(id) {
+    const defs='<defs><linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fafc"/><stop offset=".3" stop-color="#94a3b8"/><stop offset=".62" stop-color="#475569"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient><linearGradient id="wood"><stop stop-color="#fcd9a4"/><stop offset=".5" stop-color="#9a5b2c"/><stop offset="1" stop-color="#542b18"/></linearGradient><linearGradient id="violet" x2="1" y2="1"><stop stop-color="#ddd6fe"/><stop offset=".5" stop-color="#6d28d9"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient><linearGradient id="fire" x2="0" y2="1"><stop stop-color="#fff7ae"/><stop offset=".4" stop-color="#fb923c"/><stop offset="1" stop-color="#b91c1c"/></linearGradient></defs>';
+    return '<svg viewBox="0 0 128 128" role="img" aria-label="'+id+' weapon" xmlns="http://www.w3.org/2000/svg">'+defs+'<ellipse cx="64" cy="119" rx="34" ry="5" fill="#020617" opacity=".3"/>'+(V10_ART[id]||'')+'</svg>';
+  }
+  const V10_META={
+    bat:['COMMON','ضربة سريعة'],slap:['RARE','دفعة قوية'],trap:['RARE','فخ وتجميد'],
+    coil:['RARE','قفزة معززة'],grapple:['EPIC','خطاف واندفاع'],taser:['EPIC','صعق كهربائي'],
+    cloak:['EPIC','اختفاء مؤقت'],flame:['LEGENDARY','قذف ناري'],laser:['MYTHIC','قفل ليزري'],
+    hammer:['EPIC','صدمة دائرية'],bubble:['EPIC','فقاعات تبطيء'],tornado:['LEGENDARY','إعصار محيطي']
+  };
+  WEAPONS.forEach(w=>{const m=V10_META[w.id]||[];w.tier=m[0]||'COMMON';w.shortDesc=m[1]||w.desc;w.accent=V10_ACCENT[w.id]||'#94a3b8';});
+
+  // Add sculpted metal trims, grips, energy coils and luminous cores to all 12 3D weapons.
+  const _createWeaponMeshV10=ProceduralAssets.createWeaponMesh;
+  ProceduralAssets.createWeaponMesh=function(id){
+    const g=_createWeaponMeshV10.call(this,id); if(!g||g.userData.v10Detailed)return g;
+    const make=(geo,color,emissive=0,metalness=.55,roughness=.22)=>{
+      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:emissive?.65:0,metalness,roughness}));
+      m.castShadow=true;g.add(m);return m;
+    };
+    const torus=(r,t,color,x,y,z,emit=0)=>{const m=make(new THREE.TorusGeometry(r,t,8,24),color,emit);m.position.set(x,y,z);m.rotation.x=Math.PI/2;return m;};
+    const accent=Number('0x'+(V10_ACCENT[id]||'#94a3b8').slice(1));
+    if(id==='bat'){
+      torus(.18,.03,0xfbbf24,0,0,.52);torus(.18,.025,0xe2e8f0,0,0,1.52);
+      make(new THREE.CylinderGeometry(.11,.11,.08,16),0x334155).position.set(0,0,.13);
+    } else if(id==='slap'||id==='flame'){
+      make(new THREE.BoxGeometry(.7,.11,.4),id==='flame'?0x7c2d12:0x475569).position.set(0,.28,.7);
+      for(let i=0;i<4;i++){const f=make(new THREE.SphereGeometry(.1,12,10),id==='flame'?0xffd166:0xe2e8f0,id==='flame'?0xff5722:0);f.position.set((i-1.5)*.19,.12,.98);}
+      torus(.34,.035,id==='flame'?0xff7b22:0x22d3ee,0,.05,.7,id==='flame'?0xff5722:0x22d3ee);
+      if(id==='flame'){const f=make(new THREE.ConeGeometry(.24,.52,8),0xff6b22,0xff3d00);f.position.set(0,.35,1.1);}
+    } else if(id==='trap'){
+      for(let i=0;i<8;i++){const a=i*Math.PI/4,m=make(new THREE.ConeGeometry(.07,.26,6),i%2?0xfbbf24:0xcbd5e1);m.position.set(Math.cos(a)*.4,.13,.35+Math.sin(a)*.4);}
+      torus(.23,.04,0xf59e0b,0,.15,.35,0xf59e0b);
+    } else if(id==='coil'){
+      torus(.2,.045,0x22d3ee,0,-.25,.18,0x22d3ee);torus(.2,.04,0x0891b2,0,.56,.72,0x0891b2);
+      const c=make(new THREE.SphereGeometry(.18,16,12),0xe0f2fe,0x22d3ee);c.position.set(0,.83,.8);
+    } else if(id==='grapple'||id==='taser'){
+      const panel=make(new THREE.BoxGeometry(.42,.12,.5),id==='taser'?0xfacc15:0x1e293b);panel.position.set(0,.14,.45);
+      for(const x of [-.18,.18]){const pin=make(new THREE.CylinderGeometry(.045,.06,.22,10),id==='taser'?0xfde047:0x7dd3fc,id==='taser'?0x22d3ee:0x38bdf8);pin.position.set(x,.05,.88);pin.rotation.x=Math.PI/2;}
+      torus(.2,.03,id==='taser'?0x22d3ee:0x38bdf8,0,.1,.68,id==='taser'?0x22d3ee:0);
+    } else if(id==='cloak'){
+      const core=make(new THREE.OctahedronGeometry(.18,1),0xf5d0fe,0xa78bfa);core.position.set(0,.58,.62);
+      torus(.36,.035,0xc4b5fd,0,.5,.5,0x7c3aed);
+    } else if(id==='laser'){
+      for(const x of [-.28,.28]){const l=make(new THREE.SphereGeometry(.13,16,12),0xff1744,0xff1744);l.position.set(x,.1,.8);torus(.18,.025,0xfda4af,x,.1,.7);}
+      const bar=make(new THREE.BoxGeometry(.72,.08,.13),0xcbd5e1);bar.position.set(0,.25,.4);
+    } else if(id==='hammer'){
+      const frame=make(new THREE.BoxGeometry(1.02,.12,.66),0x1e293b);frame.position.set(0,.53,.84);
+      for(const x of [-.38,.38]){const bolt=make(new THREE.SphereGeometry(.07,10,8),0xfbbf24);bolt.position.set(x,.56,1.12);}
+      const gem=make(new THREE.OctahedronGeometry(.2,1),0xfacc15,0xf59e0b);gem.position.set(0,.64,1.18);
+    } else if(id==='bubble'){
+      torus(.43,.035,0xa5f3fc,0,.12,.78,0x22d3ee);
+      for(let i=0;i<4;i++){const b=make(new THREE.SphereGeometry(.08+i*.018,10,8),0xe0f2fe,0x7dd3fc);b.position.set(-.28+i*.19,.58+(i%2)*.12,.84);}
+    } else if(id==='tornado'){
+      for(let i=0;i<3;i++){const r=torus(.23+i*.09,.035,i%2?0x67e8f9:0xc4b5fd,0,.1+i*.22,.72,0x8b5cf6);r.rotation.y=i*.65;}
+      const gem=make(new THREE.OctahedronGeometry(.19,1),0xf5d0fe,0xc026d3);gem.position.set(0,.82,.72);
+    }
+    g.userData.v10Detailed=true;return g;
+  };
+
+  // Unique hit arcs, energy beams, lightning, expanding shock rings and burst particles.
+  const WeaponFXV10={
+    live:[],
+    add(root,life=.42,up=0){if(!Engine.scene||!root)return;if(this.live.length>64){const o=this.live.shift();this.remove(o.root);}Engine.scene.add(root);this.live.push({root,life,max:life,up});},
+    remove(root){root.parent?.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});},
+    ring(x,y,z,color,size=1.4,life=.45,vertical=false){
+      const root=new THREE.Group();root.position.set(x,y,z);
+      const mesh=new THREE.Mesh(new THREE.TorusGeometry(1,.055,8,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false}));
+      mesh.rotation.x=vertical?0:-Math.PI/2;mesh.scale.setScalar(size);root.add(mesh);this.add(root,life,.02);return root;
+    },
+    beam(a,b,color,life=.24){
+      const root=new THREE.Group(),mid=a.clone().add(b).multiplyScalar(.5);root.position.copy(mid);
+      const geo=new THREE.BufferGeometry().setFromPoints([a.clone().sub(mid),b.clone().sub(mid)]);
+      root.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:1})));
+      root.add(new THREE.Line(geo.clone(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.75})));
+      this.add(root,life,0);
+    },
+    lightning(a,b,color){
+      const root=new THREE.Group(),mid=a.clone().add(b).multiplyScalar(.5);root.position.copy(mid);
+      for(let k=0;k<3;k++){const pts=[a.clone().sub(mid)];for(let i=1;i<5;i++){const p=a.clone().lerp(b,i/5).sub(mid);p.x+=(Math.random()-.5)*.75;p.y+=(Math.random()-.5)*.7;p.z+=(Math.random()-.5)*.75;pts.push(p);}pts.push(b.clone().sub(mid));root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:k?0xffffff:color,transparent:true,opacity:.95})));}this.add(root,.28,0);
+    },
+    impact(attacker,target,id){
+      const c=Number('0x'+(V10_ACCENT[id]||'#ffffff').slice(1)),x=target.x,y=(target.y||0)+1.1,z=target.z,floor=Physics.getFloorHeight(x,z);
+      Engine.spawnSparks(x,y,z,c,id==='flame'||id==='hammer'?28:19);
+      this.ring(x,floor+.08,z,c,id==='hammer'?2.5:1.55,id==='bubble'||id==='tornado'?.72:.48,false);
+      const a=new THREE.Vector3(attacker.x,(attacker.y||0)+1.5,attacker.z),b=new THREE.Vector3(x,y,z);
+      if(id==='laser'||id==='grapple')this.beam(a,b,c,id==='laser'?.32:.25);
+      if(id==='taser')this.lightning(a,b,c);
+      const root=new THREE.Group();root.position.set(x,y,z);
+      if(id==='flame'){for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(.18+i*.04,.65+i*.08,7),new THREE.MeshBasicMaterial({color:i%2?0xff3d00:0xffc247,transparent:true,opacity:.9,depthWrite:false}));m.position.set((i-1.5)*.18,.34,0);root.add(m);}}
+      if(id==='bubble'){for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.05,10,8),new THREE.MeshBasicMaterial({color:i%2?0x67e8f9:0xe0f2fe,transparent:true,opacity:.65,depthWrite:false}));m.position.set((Math.random()-.5)*.9,Math.random()*.8,(Math.random()-.5)*.9);root.add(m);}}
+      if(id==='hammer'){for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.12),new THREE.MeshBasicMaterial({color:i%2?0xffd166:0xffffff,transparent:true}));m.position.set((Math.random()-.5)*1.8,.5+Math.random(),(Math.random()-.5));root.add(m);}}
+      if(id==='tornado'){for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(.35+i*.14,.04,7,20),new THREE.MeshBasicMaterial({color:i%2?0x67e8f9:0xc4b5fd,transparent:true,opacity:.85}));m.rotation.x=Math.PI/2;m.position.y=i*.25;root.add(m);}}
+      if(root.children.length)this.add(root,.52,id==='bubble'||id==='tornado'?.7:0);
+    },
+    use(ent,id,hits){
+      const c=Number('0x'+(V10_ACCENT[id]||'#ffffff').slice(1)),pos=new THREE.Vector3(ent.x,Physics.getFloorHeight(ent.x,ent.z)+.1,ent.z);
+      if(['bat','slap','flame','hammer'].includes(id)){const root=new THREE.Group();root.position.copy(pos);const arc=new THREE.Mesh(new THREE.TorusGeometry(.86,.065,8,32,Math.PI*1.12),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9,depthWrite:false}));arc.rotation.x=-Math.PI/2;arc.rotation.z=-.55;root.add(arc);this.add(root,.27,0);}
+      else if(id==='grapple'||id==='laser'){const dir=new THREE.Vector3(0,0,1).applyQuaternion(ent.rig.root.quaternion);this.beam(new THREE.Vector3(ent.x,ent.y+1.4,ent.z),new THREE.Vector3(ent.x,ent.y+1.4,ent.z).addScaledVector(dir,id==='laser'?12:7),c,.25);}
+      else this.ring(ent.x,pos.y+(['taser','cloak','coil'].includes(id)?1:0),ent.z,c,id==='tornado'?1.5:1,.48,['taser','cloak','coil'].includes(id));
+      if(hits.length)hits.forEach(t=>this.impact(ent,t,id));
+      else if(['trap','coil','cloak'].includes(id))Engine.spawnSparks(ent.x,ent.y+1,ent.z,c,14);
+    },
+    update(dt){for(let i=this.live.length-1;i>=0;i--){const e=this.live[i];e.life-=dt;const p=1-Math.max(0,e.life)/e.max;e.root.rotation.y+=dt*2.4;if(e.up)e.root.position.y+=dt*e.up;e.root.scale.setScalar(1+p*.75);e.root.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.transparent)m.opacity=Math.max(0,1-p);});}});if(e.life<=0){this.remove(e.root);this.live.splice(i,1);}}}
+  };
+  const _updatePoolsV10=Engine.updatePools;
+  Engine.updatePools=function(dt){_updatePoolsV10.call(this,dt);WeaponFXV10.update(dt);};
+
+  // Ragdoll is now permitted only inside a positively confirmed weapon hit.
+  // This blocks the old low-threshold velocity heuristic that could misfire.
+  const _startRagdollGateV10=Game.startRagdoll;
+  Game.__weaponHitAuthorized=false;
+  Game.startRagdoll=function(target,source,strength=1){
+    if(!this.__weaponHitAuthorized||!target||!source||target===source||!target.rig?.ragdollReady)return false;
+    const result=_startRagdollGateV10.call(this,target,source,strength);
+    target.__lastConfirmedWeaponHit=performance.now();
+    return result===undefined?true:result;
+  };
+  const _fireEyeLaserV10=Game.fireEyeLaser;
+  Game.fireEyeLaser=function(ent){
+    const prev=this.__weaponHitAuthorized;this.__weaponHitAuthorized=true;
+    let result;try{result=_fireEyeLaserV10.call(this,ent);}finally{this.__weaponHitAuthorized=prev;}
+    return result;
+  };
+  const _performAttackHitConfirmV10=Game.performAttack;
+  Game.performAttack=function(ent,overrideId=null,aimAssist=false){
+    if(!ent)return _performAttackHitConfirmV10.call(this,ent,overrideId,aimAssist);
+    const wid=overrideId||ent.activeWeapon,entities=this.entities||[];
+    const before=new Map(entities.filter(t=>t!==ent).map(t=>[t,{vx:t.vx||0,vy:t.vy||0,vz:t.vz||0,stun:t.stunTimer||0,freeze:t.freezeTimer||0,rag:t.ragdollTimer||0}]));
+    const previous=this.__weaponHitAuthorized;this.__weaponHitAuthorized=false;
+    let result;try{result=_performAttackHitConfirmV10.call(this,ent,overrideId,aimAssist);}finally{this.__weaponHitAuthorized=previous;}
+    const hits=[];
+    for(const target of this.entities||[]){
+      if(target===ent)continue;const b=before.get(target);if(!b)continue;
+      const dv=Math.hypot((target.vx||0)-b.vx,(target.vy||0)-b.vy,(target.vz||0)-b.vz);
+      const stun=((target.stunTimer||0)-b.stun),freeze=((target.freezeTimer||0)-b.freeze);
+      if(stun>.06||freeze>.08||dv>8){
+        hits.push(target);
+        if((target.ragdollTimer||0)<=b.rag+.08&&target.rig?.ragdollReady){
+          const was=this.__weaponHitAuthorized;this.__weaponHitAuthorized=true;
+          try{this.startRagdoll(target,ent,Math.max(.85,Math.min(1.5,dv/23)));}finally{this.__weaponHitAuthorized=was;}
+        }
+      }
+    }
+    WeaponFXV10.use(ent,wid,hits);
+    return result;
+  };
+
+  // Weapon artwork is large, legible and consistent in the bottom equipment bar.
+  const v10Style=document.createElement('style');
+  v10Style.id='weapon-v10-style';
+  v10Style.textContent=[
+    '#hotbar{gap:6px;padding:7px 8px;max-width:min(98vw,920px);overscroll-behavior-x:contain;scroll-snap-type:x proximity}',
+    '#hotbar .slot-btn{width:56px;height:61px;min-width:56px;border-radius:12px;scroll-snap-align:center;background:linear-gradient(155deg,rgba(30,41,59,.93),rgba(2,6,23,.82));border:1px solid color-mix(in srgb,var(--weapon-accent,#94a3b8) 60%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 5px 12px rgba(0,0,0,.28);padding:2px}',
+    '#hotbar .slot-btn.active{border:2px solid var(--weapon-accent,#00e676);background:linear-gradient(155deg,rgba(30,41,59,.98),rgba(15,23,42,.96));box-shadow:0 0 16px color-mix(in srgb,var(--weapon-accent,#00e676) 50%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}',
+    '#hotbar .slot-icon{width:44px;height:42px;display:flex;align-items:center;justify-content:center;margin-top:2px}',
+    '#hotbar .slot-icon svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.62))}',
+    '#hotbar .slot-name{font-size:7px;font-weight:900;line-height:1.05;max-width:53px;text-shadow:0 1px 4px #020617;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#hotbar .slot-num{font-size:8px;top:2px;right:4px;text-shadow:0 1px 3px #020617}',
+    '#hotbar .slot-btn.locked{opacity:.72;filter:saturate(.6)}',
+    '.weapon-card .weapon-art{width:94px;height:88px;display:flex;align-items:center;justify-content:center}',
+    '.weapon-card .weapon-art svg{width:100%;height:100%;filter:drop-shadow(0 8px 7px rgba(0,0,0,.48))}',
+    '.weapon-card .weapon-preview{height:104px;border-color:var(--weapon-accent,#38bdf8);background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.18),transparent 65%),linear-gradient(125deg,rgba(15,23,42,.8),rgba(30,41,59,.65))}',
+    '@media(max-width:640px){#hotbar{gap:4px;padding:5px}#hotbar .slot-btn{width:49px;min-width:49px;height:56px}#hotbar .slot-icon{width:40px;height:37px}#hotbar .slot-name{font-size:6.5px;max-width:46px}}'
+  ].join('');
+  document.head.appendChild(v10Style);
+  const _buildHotbarV10=UIManager.buildHotbar;
+  UIManager.buildHotbar=function(){
+    _buildHotbarV10.call(this);
+    document.querySelectorAll('#hotbar .slot-btn').forEach((btn,index)=>{
+      const w=WEAPONS[index];if(!w)return;
+      const key=index<9?String(index+1):index===9?'0':index===10?'Q':'R';
+      btn.style.setProperty('--weapon-accent',w.accent);
+      btn.innerHTML='<span class="slot-num">'+key+'</span><span class="slot-icon">'+weaponArtSvg(w.id)+'</span><span class="slot-name">'+w.name+'</span>';
+      btn.title=w.name+' · '+w.shortDesc;
+      btn.setAttribute('aria-label',w.name+' — '+w.shortDesc);
+    });
+  };
+  const _updateHudV10=UIManager.updateHUD;
+  UIManager.updateHUD=function(player,entities){
+    _updateHudV10.call(this,player,entities);
+    document.querySelectorAll('#hotbar .slot-btn').forEach(btn=>{const w=WEAPONS.find(x=>x.id===btn.dataset.wid);if(w)btn.style.setProperty('--weapon-accent',w.accent);});
+  };
+  if(typeof Enhancements!=='undefined')Enhancements.ASSET_VERSION=WEAPON_V10_VERSION;
+  try{GameStorage.setItem('brainrot_assets_ready',WEAPON_V10_VERSION);}catch(_){}
+
+
+
+  // =====================================================================
+
+
+  // V11 — Stable locomotion, true multi-floor grounding and ability systems
+  // =====================================================================
+  const WEAPON_V11_VERSION = 'brainrot-weapon-physics-v11';
+  const _getFloorHeightV11Base = Physics.getFloorHeight;
+
+  // The query uses the entity's previous frame height so a jump from below
+  // cannot snap upward onto a floor, while a falling character lands correctly.
+  Physics.getFloorHeight = function(x, z, explicitY) {
+    const queryY = Number.isFinite(explicitY) ? explicitY :
+      Number.isFinite(this.__floorQueryY) ? this.__floorQueryY : 0.4;
+    const queryVY = Number.isFinite(this.__floorQueryVY) ? this.__floorQueryVY : 0;
+    for (const h of (Engine.houses || [])) {
+      if (!h || !h.group) continue;
+      h.group.updateMatrixWorld(true);
+      const local = h.group.worldToLocal(new THREE.Vector3(x, 0, z));
+      if (Math.abs(local.x) > 13.92 || Math.abs(local.z) > 14.82) continue;
+      const rebirth = Number(h.owner && h.owner.rebirth) || 0;
+      const has2 = !!h.floor2 && rebirth >= 2;
+      const has3 = !!h.floor3 && rebirth >= 12;
+      const inHatch = has3 && Math.abs(local.x) < 2.28 && Math.abs(local.z) < 2.28 && queryVY < -0.05;
+      if (has3 && queryY >= FLOOR3_Y - 0.08 && !inHatch) return FLOOR3_Y;
+      if (has2 && queryY >= FLOOR2_Y - 0.08) return FLOOR2_Y;
+      return 0.4;
+    }
+    return _getFloorHeightV11Base.call(this, x, z, explicitY);
+  };
+
+  const WeaponV11 = {
+    vortexes: [],
+    disposeGroup(group) {
+      if (!group) return;
+      group.parent && group.parent.remove(group);
+      group.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) if (m && m.dispose) m.dispose();
+        }
+      });
+    },
+    setCloakOpacity(ent, active) {
+      const root = ent && ent.rig && ent.rig.root;
+      if (!root) return;
+      if (active) {
+        if (ent.__v11CloakMaterials) return;
+        const saved = [];
+        root.traverse(obj => {
+          if (!obj.isMesh || !obj.material) return;
+          const oldMat = obj.material;
+          const newMat = Array.isArray(oldMat) ? oldMat.map(m => m.clone()) : oldMat.clone();
+          saved.push([obj, oldMat, newMat]);
+          obj.material = newMat;
+          const mats = Array.isArray(newMat) ? newMat : [newMat];
+          for (const m of mats) {
+            m.transparent = true;
+            m.opacity = 0.19;
+            m.depthWrite = false;
+            m.needsUpdate = true;
+          }
+        });
+        ent.__v11CloakMaterials = saved;
+      } else if (ent.__v11CloakMaterials) {
+        for (const item of ent.__v11CloakMaterials) {
+          const obj = item[0], oldMat = item[1], newMat = item[2];
+          if (obj.material === newMat) obj.material = oldMat;
+          const mats = Array.isArray(newMat) ? newMat : [newMat];
+          for (const m of mats) if (m && m.dispose) m.dispose();
+        }
+        delete ent.__v11CloakMaterials;
+      }
+    },
+    syncCloak(ent, active) {
+      if (!ent || !ent.rig) return;
+      const on = !!active && (ent.cloakTimer || 0) > 0;
+      if (on) {
+        if (ent.isPlayer) {
+          ent.rig.root.visible = true;
+          this.setCloakOpacity(ent, true);
+        } else {
+          ent.rig.root.visible = false;
+        }
+      } else {
+        this.setCloakOpacity(ent, false);
+        if (!ent.starStatus) ent.rig.root.visible = true;
+      }
+    },
+    mountCape(ent) {
+      if (!ent || !ent.rig || ent.__v11Cape) return;
+      const group = new THREE.Group();
+      const shape = new THREE.Shape();
+      shape.moveTo(-0.32, 0.50);
+      shape.quadraticCurveTo(0, 0.76, 0.32, 0.50);
+      shape.quadraticCurveTo(0.39, -0.12, 0.76, -1.16);
+      shape.quadraticCurveTo(0, -0.88, -0.76, -1.16);
+      shape.quadraticCurveTo(-0.39, -0.12, -0.32, 0.50);
+      const cloth = new THREE.Mesh(
+        new THREE.ShapeGeometry(shape, 16),
+        new THREE.MeshStandardMaterial({color:0x29215f,emissive:0x312e81,emissiveIntensity:0.22,metalness:0.25,roughness:0.32,side:THREE.DoubleSide})
+      );
+      group.add(cloth);
+      const edge = new THREE.Mesh(
+        new THREE.TorusGeometry(0.54,0.025,6,32,Math.PI),
+        new THREE.MeshStandardMaterial({color:0xc4b5fd,metalness:0.62,roughness:0.24,emissive:0x7c3aed,emissiveIntensity:0.4})
+      );
+      edge.rotation.x = Math.PI / 2;
+      edge.position.set(0,-0.92,0.015);
+      group.add(edge);
+      const clasp = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16,1),
+        new THREE.MeshStandardMaterial({color:0xe9d5ff,emissive:0xa855f7,emissiveIntensity:0.8,metalness:0.5,roughness:0.2})
+      );
+      clasp.position.set(0,0.43,0.07);
+      group.add(clasp);
+      group.position.set(0,1.52,-0.38);
+      group.rotation.x = -0.04;
+      group.userData.v11CloakCape = true;
+      ent.rig.root.add(group);
+      ent.__v11Cape = group;
+    },
+    removeCape(ent) {
+      if (!ent || !ent.__v11Cape) return;
+      const group = ent.__v11Cape;
+      group.parent && group.parent.remove(group);
+      this.disposeGroup(group);
+      delete ent.__v11Cape;
+    },
+    makeWeaponDetail(group, geometry, color, position, opts) {
+      const options = opts || {};
+      const mat = new THREE.MeshStandardMaterial({
+        color: color,
+        metalness: options.metalness === undefined ? 0.55 : options.metalness,
+        roughness: options.roughness === undefined ? 0.24 : options.roughness,
+        emissive: options.emissive || 0,
+        emissiveIntensity: options.emissive ? 0.65 : 0,
+        transparent: !!options.transparent,
+        opacity: options.opacity === undefined ? 1 : options.opacity
+      });
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.position.set(position[0],position[1],position[2]);
+      mesh.castShadow = true;
+      group.add(mesh);
+      return mesh;
+    },
+    buildWeaponModel(id, group) {
+      const part = (geo,color,pos,opts) => this.makeWeaponDetail(group,geo,color,pos,opts);
+      const ring = (radius,tube,color,pos,emissive) => {
+        const mesh = part(new THREE.TorusGeometry(radius,tube,8,28),color,pos,{emissive:emissive || 0});
+        mesh.rotation.x = Math.PI/2;
+        return mesh;
+      };
+      if (id === 'tornado') {
+        part(new THREE.CylinderGeometry(0.095,0.14,1.45,12),0x334155,[0,-0.10,0.12]);
+        part(new THREE.CylinderGeometry(0.22,0.28,0.18,12),0x7c3aed,[0,0.64,0.28],{emissive:0x6d28d9});
+        part(new THREE.ConeGeometry(0.42,0.82,16,2,true),0xa78bfa,[0,1.08,0.32],{transparent:true,opacity:0.48,emissive:0x7c3aed});
+        ring(0.36,0.045,0xddd6fe,[0,1.02,0.32],0xa78bfa);
+        ring(0.25,0.035,0x67e8f9,[0,1.31,0.32],0x22d3ee);
+        for (let i=0;i<5;i++) {
+          const a=i*Math.PI*2/5;
+          part(new THREE.SphereGeometry(0.13,10,8),i%2?0x67e8f9:0xc4b5fd,[Math.cos(a)*0.34,1.27+Math.sin(a)*0.10,0.32+Math.sin(a)*0.34],{emissive:i%2?0x0891b2:0x7c3aed});
+        }
+      } else if (id === 'bubble') {
+        part(new THREE.CylinderGeometry(0.085,0.12,1.0,12),0x475569,[0,-0.22,0.12]);
+        part(new THREE.CylinderGeometry(0.15,0.16,0.13,12),0x94a3b8,[0,0.34,0.2]);
+        part(new THREE.SphereGeometry(0.46,20,16),0x67e8f9,[0,0.88,0.25],{transparent:true,opacity:0.30,emissive:0x0891b2,metalness:0.2});
+        ring(0.48,0.035,0xe0f2fe,[0,0.88,0.25],0x67e8f9);
+        for (let i=0;i<4;i++) part(new THREE.SphereGeometry(0.055,8,8),0xffffff,[(i-1.5)*0.16,0.96+(i%2)*0.12,0.62],{emissive:0x67e8f9});
+      } else if (id === 'hammer') {
+        part(new THREE.CylinderGeometry(0.09,0.11,1.25,10),0x78350f,[0,-0.25,0.08]);
+        part(new THREE.BoxGeometry(1.18,0.68,0.62),0x334155,[0,0.72,0.25],{metalness:0.7});
+        part(new THREE.BoxGeometry(0.94,0.48,0.68),0xfbbf24,[0,0.72,0.30],{emissive:0x92400e,metalness:0.6});
+        part(new THREE.OctahedronGeometry(0.32,1),0xfef3c7,[0,1.18,0.31],{emissive:0xf59e0b});
+        for (let i=-1;i<=1;i+=2) part(new THREE.OctahedronGeometry(0.13,0),0xffffff,[i*0.42,0.72,0.66],{emissive:0xfbbf24});
+      } else if (id === 'taser') {
+        part(new THREE.BoxGeometry(0.50,0.16,0.46),0x0f172a,[0,0.13,0.33]);
+        part(new THREE.CylinderGeometry(0.04,0.04,0.36,8),0xfde047,[-0.17,0.12,0.73]);
+        part(new THREE.CylinderGeometry(0.04,0.04,0.36,8),0xfde047,[0.17,0.12,0.73]);
+        ring(0.28,0.04,0x22d3ee,[0,0.10,0.67],0x06b6d4);
+      } else if (id === 'grapple') {
+        part(new THREE.BoxGeometry(0.54,0.22,0.65),0x1e293b,[0,-0.02,0.27],{metalness:0.75});
+        part(new THREE.CylinderGeometry(0.18,0.20,0.18,12),0x38bdf8,[0,0.23,0.56],{emissive:0x0284c7});
+        part(new THREE.TorusGeometry(0.24,0.055,8,24),0xe0f2fe,[0,0.23,0.56],{emissive:0x38bdf8});
+        for (let i=-1;i<=1;i+=2) part(new THREE.ConeGeometry(0.09,0.28,8),0xcbd5e1,[i*0.23,0.22,0.80]);
+      } else if (id === 'flame') {
+        part(new THREE.TorusGeometry(0.42,0.045,8,24),0xffb454,[0,0.12,0.65],{emissive:0xff5722});
+        for (let i=0;i<5;i++) {
+          const flame=part(new THREE.ConeGeometry(0.12+i*0.015,0.48+i*0.06,8),i%2?0xff3d00:0xffc247,[(i-2)*0.16,0.28,0.76],{emissive:0xff5722});
+          flame.rotation.z=(i-2)*0.13;
+        }
+      }
+      group.userData.v11Model = true;
+      return group;
+    },
+    makeBubble(target) {
+      const group = new THREE.Group();
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(1.72,28,20),new THREE.MeshPhysicalMaterial({
+        color:0x67e8f9,transparent:true,opacity:0.24,roughness:0.08,metalness:0.05,
+        transmission:0.65,thickness:0.35,clearcoat:1,clearcoatRoughness:0.05,depthWrite:false
+      }));
+      group.add(shell);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.72,0.045,10,48),new THREE.MeshBasicMaterial({color:0xe0f2fe,transparent:true,opacity:0.9}));
+      ring.rotation.x = Math.PI/2;
+      group.add(ring);
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.40,0.025,8,40),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:0.7}));
+      ring2.rotation.x = Math.PI/2.5;
+      group.add(ring2);
+      for (let i=0;i<5;i++) {
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));
+        glint.position.set(Math.cos(i*1.256)*1.35,Math.sin(i*1.256)*1.2,0.8);
+        group.add(glint);
+      }
+      Engine.scene.add(group);
+      const floorY = Physics.getFloorHeight(target.x,target.z,target.y);
+      target.bubbleStatus = {group:group,baseY:floorY,elapsed:0,phase:'float',startY:floorY+3.5,fallStartY:floorY+5.7};
+      target.y = floorY+3.5;
+      target.vx = target.vy = target.vz = 0;
+      target.onGround = false;
+      return true;
+    },
+    makeStar(target) {
+      const group = new THREE.Group();
+      const shape = new THREE.Shape();
+      for (let i=0;i<10;i++) {
+        const a=-Math.PI/2+i*Math.PI/5;
+        const r=i%2===0?1.62:0.72;
+        const x=Math.cos(a)*r, y=Math.sin(a)*r;
+        if (i===0) shape.moveTo(x,y); else shape.lineTo(x,y);
+      }
+      shape.closePath();
+      const geometry = new THREE.ExtrudeGeometry(shape,{depth:0.34,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:0.10,bevelThickness:0.10});
+      const main = new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xf59e0b,emissiveIntensity:0.7,metalness:0.25,roughness:0.22}));
+      main.position.z=-0.17;
+      group.add(main);
+      const glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.42,1),new THREE.MeshBasicMaterial({color:0xffffff}));
+      glint.position.set(0,0,0.33);
+      group.add(glint);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(1.85,0.06,8,48),new THREE.MeshBasicMaterial({color:0xfef08a,transparent:true,opacity:0.9}));
+      halo.rotation.x=Math.PI/2;
+      halo.position.z=0.22;
+      group.add(halo);
+      Engine.scene.add(group);
+      target.starStatus = {group:group,time:4,elapsed:0};
+      target.vx = target.vy = target.vz = 0;
+      target.rig.root.visible = false;
+      return true;
+    },
+    makeElectric(target) {
+      const group = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.22,0.055,8,36),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:0.9}));
+      ring.rotation.x=Math.PI/2;
+      group.add(ring);
+      for(let i=0;i<6;i++){
+        const ball=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),new THREE.MeshBasicMaterial({color:i%2?0xfef08a:0x67e8f9}));
+        group.add(ball);
+      }
+      Engine.scene.add(group);
+      target.electricStatus={group:group,time:3,arcTimer:0,phase:0};
+      target.vx=target.vy=target.vz=0;
+      target.onGround=false;
+      return true;
+    },
+    makeBurn(target) {
+      if (!target || !target.rig || target.burnVisual) return;
+      const group=new THREE.Group();
+      for(let i=0;i<6;i++){
+        const cone=new THREE.Mesh(new THREE.ConeGeometry(0.13+(i%3)*0.035,0.55+(i%2)*0.20,7),new THREE.MeshBasicMaterial({
+          color:i%2?0xff3d00:0xffc247,transparent:true,opacity:0.90,depthWrite:false
+        }));
+        cone.position.set(Math.cos(i*Math.PI/3)*0.52,0.55+(i%2)*0.45,Math.sin(i*Math.PI/3)*0.48);
+        cone.rotation.z=(Math.random()-0.5)*0.30;
+        group.add(cone);
+      }
+      group.position.set(0,0.35,0);
+      target.rig.root.add(group);
+      target.burnVisual=group;
+    },
+    spawnTornado(owner) {
+      const forward=new THREE.Vector3(0,0,1).applyQuaternion(owner.rig.root.quaternion).normalize();
+      const x=owner.x+forward.x*4.8, z=owner.z+forward.z*4.8;
+      const floorY=Physics.getFloorHeight(x,z,owner.y);
+      const root=new THREE.Group();
+      const funnel=new THREE.Mesh(new THREE.CylinderGeometry(0.38,3.35,5.5,32,8,true),new THREE.MeshBasicMaterial({
+        color:0x8b5cf6,transparent:true,opacity:0.20,side:THREE.DoubleSide,depthWrite:false
+      }));
+      funnel.position.y=2.75;
+      root.add(funnel);
+      const core=new THREE.Mesh(new THREE.ConeGeometry(1.0,4.8,24,3,true),new THREE.MeshBasicMaterial({
+        color:0xc4b5fd,transparent:true,opacity:0.23,side:THREE.DoubleSide,depthWrite:false
+      }));
+      core.position.y=2.5;
+      root.add(core);
+      const rings=[];
+      for(let i=0;i<6;i++){
+        const radius=0.65+i*0.43;
+        const torus=new THREE.Mesh(new THREE.TorusGeometry(radius,0.045+(i%2)*0.02,8,40),new THREE.MeshBasicMaterial({
+          color:i%2?0x67e8f9:0xc4b5fd,transparent:true,opacity:0.90
+        }));
+        torus.position.y=0.45+i*0.82;
+        torus.rotation.x=Math.PI/2;
+        root.add(torus);
+        rings.push(torus);
+      }
+      const clouds=[];
+      for(let i=0;i<18;i++){
+        const a=i*Math.PI*2/18, level=(i%6)/5;
+        const radius=2.35+level*0.58;
+        const puff=new THREE.Mesh(new THREE.SphereGeometry(0.36+(i%3)*0.06,10,8),new THREE.MeshBasicMaterial({
+          color:i%3?0x94a3b8:0xdbeafe,transparent:true,opacity:0.54,depthWrite:false
+        }));
+        puff.position.set(Math.cos(a)*radius,0.55+level*4.35,Math.sin(a)*radius);
+        root.add(puff);
+        clouds.push({mesh:puff,phase:a,radius:radius,level:level});
+      }
+      const particles=[];
+      for(let i=0;i<22;i++){
+        const a=i*Math.PI*2/22;
+        const bead=new THREE.Mesh(new THREE.SphereGeometry(0.10+(i%3)*0.035,8,8),new THREE.MeshBasicMaterial({
+          color:i%2?0x67e8f9:0xf5f3ff,transparent:true,opacity:0.9
+        }));
+        root.add(bead);
+        particles.push({mesh:bead,phase:a,radius:0.75+(i%5)*0.53,height:0.55+(i%7)*0.68});
+      }
+      root.position.set(x,floorY,z);
+      Engine.scene.add(root);
+      this.vortexes.push({root:root,life:3.9,owner:owner,x:x,z:z,floorY:floorY});
+      const effect=this.vortexes[this.vortexes.length-1];
+      effect.life=3.9; effect.owner=owner; effect.x=x; effect.z=z; effect.floorY=floorY;
+      effect.rings=rings; effect.clouds=clouds; effect.particles=particles;
+      return effect;
+    },
+    releaseVortexTarget(ent,effect){
+      if(!ent||!ent.vortexState||ent.vortexState.effect!==effect)return;
+      const dx=ent.x-effect.x,dz=ent.z-effect.z,d=Math.hypot(dx,dz)||1;
+      const nx=dx/d,nz=dz/d,tx=-nz,tz=nx;
+      ent.vx=nx*20+tx*7;ent.vz=nz*20+tz*7;ent.vy=18.5;
+      ent.onGround=false;ent.stunTimer=Math.max(ent.stunTimer||0,0.35);
+      ent.vortexState=null;
+      if(ent.carrying&&Game.dropCarriedBrainrot)Game.dropCarriedBrainrot(ent);
+      if(ent.rig)ent.rig.root.position.set(ent.x,ent.y,ent.z);
+      Engine.spawnSparks(ent.x,ent.y+1.3,ent.z,0xc4b5fd,18);
+    },
+    updateVortexTarget(ent,dt,effect) {
+      let state=ent.vortexState;
+      if(!state || state.effect!==effect) return;
+      state.elapsed+=dt;
+      state.angle+=dt*5.3;
+      state.radius=Math.max(1.05,state.radius-dt*2.55);
+      const centerX=effect.x, centerZ=effect.z;
+      ent.x=centerX+Math.cos(state.angle)*state.radius;
+      ent.z=centerZ+Math.sin(state.angle)*state.radius;
+      ent.y=state.floorY+1.0+Math.sin(state.elapsed*6.5)*0.32;
+      ent.vx=ent.vy=ent.vz=0;
+      ent.onGround=false;
+      ent.rig.root.position.set(ent.x,ent.y,ent.z);
+      if(state.elapsed>=2.35)this.releaseVortexTarget(ent,effect);
+    },
+    pickTarget(owner,range,cone,aimAssist) {
+      const forward=new THREE.Vector3(0,0,1).applyQuaternion(owner.rig.root.quaternion).normalize();
+      let best=null,bestScore=Infinity;
+      for(const target of (Game.entities||[])){
+        if(!target||target===owner||target.cloakTimer>0||!target.rig||target.starStatus||target.bubbleStatus) continue;
+        const dx=target.x-owner.x,dz=target.z-owner.z,dist=Math.hypot(dx,dz);
+        if(dist>range||dist<0.05) continue;
+        const dot=(dx/dist)*forward.x+(dz/dist)*forward.z;
+        if(dist>2.4 && dot<(aimAssist?-0.08:cone)) continue;
+        const score=dist+(1-dot)*(aimAssist?8:3);
+        if(score<bestScore){bestScore=score;best=target;}
+      }
+      return best;
+    },
+    showHit(owner,target,id) {
+      if (!target) return;
+      if (target.carrying && id!=='bubble' && Game.dropCarriedBrainrot) Game.dropCarriedBrainrot(target);
+      try {
+        const prior=Physics.__floorQueryY,priorVY=Physics.__floorQueryVY;
+        Physics.__floorQueryY=target.y||0;
+        Physics.__floorQueryVY=0;
+        WeaponFXV10.impact(owner,target,id);
+        Physics.__floorQueryY=prior;
+        Physics.__floorQueryVY=priorVY;
+      } catch(_) {}
+      if(owner.isPlayer){Game.hitstopTimer=0.025;Engine.camState.shake=id==='hammer'?0.5:0.32;}
+    },
+    grappleToScreen(owner,x,y) {
+      if(!owner||!Engine.renderer||!Engine.camera)return false;
+      const canvas=Engine.renderer.domElement;
+      const rect=canvas.getBoundingClientRect();
+      const px=Number.isFinite(x)?x:(rect.left+rect.width*0.5);
+      const py=Number.isFinite(y)?y:(rect.top+rect.height*0.5);
+      const ndc=new THREE.Vector2(((px-rect.left)/rect.width)*2-1,-((py-rect.top)/rect.height)*2+1);
+      const raycaster=new THREE.Raycaster();
+      raycaster.setFromCamera(ndc,Engine.camera);
+      const hereY=Physics.getFloorHeight(owner.x,owner.z,owner.y);
+      const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-hereY);
+      const point=new THREE.Vector3();
+      let hit=raycaster.ray.intersectPlane(plane,point);
+      if(!hit){
+        const dir=raycaster.ray.direction.clone();dir.y=0;
+        if(dir.lengthSq()<0.0001) dir.set(0,0,1);
+        dir.normalize();
+        point.set(owner.x+dir.x*15,hereY,owner.z+dir.z*15);
+      }
+      let dx=point.x-owner.x,dz=point.z-owner.z,d=Math.hypot(dx,dz);
+      if(d<1.15){
+        const dir=new THREE.Vector3(0,0,1).applyQuaternion(owner.rig.root.quaternion);
+        dx=dir.x*4;dz=dir.z*4;d=4;
+      }
+      const maxRange=15;
+      if(d>maxRange){dx=dx/d*maxRange;dz=dz/d*maxRange;}
+      const tx=owner.x+dx,tz=owner.z+dz;
+      const targetFloor=Physics.getFloorHeight(tx,tz,owner.y);
+      owner.grappleTarget={x:tx,z:tz,y:targetFloor};
+      Engine.spawnSparks(owner.x,owner.y+1.5,owner.z,0x38bdf8,12);
+      if(owner.isPlayer) UIManager.toast('🪝 تم تثبيت الخطاف — تسحبك الأداة تدريجيًا إلى النقطة المحددة.');
+      return true;
+    },
+    update(dt) {
+      const entities=Game.entities||[];
+      for(const effect of this.vortexes){
+        effect.life-=dt;
+        effect.root.rotation.y+=dt*1.8;
+        for(let i=0;i<effect.rings.length;i++) effect.rings[i].rotation.z+=(i%2?1:-1)*dt*(2.8+i*0.22);
+        for(const p of effect.clouds){
+          p.phase+=dt*(2.5+p.level*1.5);
+          p.mesh.position.x=Math.cos(p.phase)*p.radius;
+          p.mesh.position.z=Math.sin(p.phase)*p.radius;
+          p.mesh.scale.setScalar(0.88+Math.sin(p.phase*2)*0.16);
+        }
+        for(const p of effect.particles){
+          p.phase+=dt*(4.0+p.radius);
+          p.mesh.position.set(Math.cos(p.phase)*p.radius,p.height+Math.sin(p.phase*1.8)*0.16,Math.sin(p.phase)*p.radius);
+        }
+        for(const ent of entities){
+          if(!ent||ent===effect.owner||!ent.rig||ent.cloakTimer>0||ent.starStatus||ent.bubbleStatus||ent.electricStatus) continue;
+          if(!ent.vortexState){
+            const dx=ent.x-effect.x,dz=ent.z-effect.z,dist=Math.hypot(dx,dz);
+            if(dist<=8.6 && Math.abs((ent.y||0)-(effect.floorY||0))<=3.2){
+              const floor=Physics.getFloorHeight(ent.x,ent.z,ent.y);
+              ent.vortexState={effect:effect,elapsed:0,angle:Math.atan2(dz,dx),radius:Math.max(1.25,dist),floorY:floor};
+            }
+          }
+          if(ent.vortexState && ent.vortexState.effect===effect) this.updateVortexTarget(ent,dt,effect);
+        }
+        if(effect.life<=0){
+          // Never leave an entity locked if the funnel expires before its swirl completes.
+          for(const ent of entities)if(ent&&ent.vortexState&&ent.vortexState.effect===effect)this.releaseVortexTarget(ent,effect);
+          this.disposeGroup(effect.root);
+          const index=this.vortexes.indexOf(effect);
+          if(index>=0)this.vortexes.splice(index,1);
+        }
+      }
+      for(const ent of entities){
+        if(!ent||!ent.rig) continue;
+        if(ent.bubbleStatus){
+          const st=ent.bubbleStatus;
+          st.elapsed+=dt;
+          if(st.phase==='float'){
+            const p=Math.min(1,st.elapsed/6);
+            ent.y=st.baseY+3.5+p*2.2+Math.sin(st.elapsed*2.2)*0.12;
+            if(st.elapsed>=6){st.phase='fall';st.elapsed=0;st.fallStartY=ent.y;}
+          } else {
+            const p=Math.min(1,st.elapsed/1.05);
+            const ease=p*p*(3-2*p);
+            ent.y=st.fallStartY+(st.baseY-st.fallStartY)*ease;
+            if(p>=1){
+              this.disposeGroup(st.group);
+              ent.bubbleStatus=null;
+              ent.y=st.baseY;ent.vx=ent.vy=ent.vz=0;ent.onGround=true;
+              ent.squashTimer=0.34;ent.stunTimer=Math.max(ent.stunTimer||0,0.38);
+              Engine.spawnDust(ent.x,ent.y,ent.z);
+              Engine.spawnSparks(ent.x,ent.y+0.6,ent.z,0x67e8f9,16);
+            }
+          }
+          if(st.group){
+            st.group.position.set(ent.x,ent.y+1.15,ent.z);
+            st.group.rotation.y+=dt*0.7;
+            st.group.children[1].rotation.z+=dt*1.2;
+          }
+          ent.rig.root.position.set(ent.x,ent.y,ent.z);
+        }
+        if(ent.starStatus){
+          const st=ent.starStatus;
+          st.time-=dt;st.elapsed+=dt;
+          st.group.position.set(ent.x,ent.y+1.7,ent.z);
+          st.group.rotation.y+=dt*1.65;
+          const scale=1+Math.sin(st.elapsed*8)*0.06;
+          st.group.scale.setScalar(scale);
+          ent.rig.root.visible=false;
+          if(st.time<=0){
+            this.disposeGroup(st.group);
+            ent.starStatus=null;
+            ent.rig.root.visible=ent.cloakTimer>0?ent.isPlayer:true;
+            ent.squashTimer=0.12;
+            Engine.spawnSparks(ent.x,ent.y+1.5,ent.z,0xfacc15,22);
+          }
+        }
+        if(ent.electricStatus){
+          const st=ent.electricStatus;
+          st.time-=dt;st.phase+=dt*7;st.arcTimer-=dt;
+          st.group.position.set(ent.x,ent.y+1.2,ent.z);
+          st.group.rotation.y+=dt*2.4;
+          for(let i=1;i<st.group.children.length;i++){
+            const a=st.phase+i*1.047;
+            st.group.children[i].position.set(Math.cos(a)*1.18,Math.sin(a*1.4)*0.62,Math.sin(a)*0.82);
+          }
+          if(st.arcTimer<=0){
+            st.arcTimer=0.20;
+            const a=new THREE.Vector3(ent.x-0.55,ent.y+1.3,ent.z+0.25);
+            const b=new THREE.Vector3(ent.x+0.55,ent.y+2.1,ent.z-0.25);
+            try{WeaponFXV10.lightning(a,b,0x22d3ee);}catch(_){}
+          }
+          if(st.time<=0){
+            this.disposeGroup(st.group);
+            ent.electricStatus=null;
+            ent.stunTimer=Math.max(ent.stunTimer||0,0.18);
+            Engine.spawnSparks(ent.x,ent.y+1.3,ent.z,0x22d3ee,14);
+          }
+        }
+        if(ent.burnControlTimer>0){
+          ent.burnControlTimer=Math.max(0,ent.burnControlTimer-dt);
+          if(ent.burnVisual){
+            ent.burnVisual.rotation.y+=dt*2.0;
+            ent.burnVisual.children.forEach((c,i)=>{c.scale.y=0.82+Math.sin((performance.now()*0.006)+i)*0.25;});
+          }
+          if(ent.burnControlTimer<=0&&ent.burnVisual){
+            this.disposeGroup(ent.burnVisual);
+            ent.burnVisual=null;
+          }
+        }
+        if(ent.vortexState) ent.rig.root.position.set(ent.x,ent.y,ent.z);
+      }
+    }
+  };
+
+  // Add one more layer of recognizable 3D hardware to the equipped models.
+  const _createWeaponMeshV11Base=ProceduralAssets.createWeaponMesh;
+  ProceduralAssets.createWeaponMesh=function(id){
+    const group=_createWeaponMeshV11Base.call(this,id);
+    if(!group||group.userData.v11Model)return group;
+    WeaponV11.buildWeaponModel(id,group);
+    if(id==='cloak')group.visible=false;
+    return group;
+  };
+
+  // The cloak is a back accessory, not a hand-held item. Changing equipment cancels it.
+  const _equipWeaponV11Base=Game.equipWeapon;
+  Game.equipWeapon=function(ent,id){
+    if(ent){
+      ent.cloakTimer=0;
+      WeaponV11.syncCloak(ent,false);
+      WeaponV11.removeCape(ent);
+    }
+    _equipWeaponV11Base.call(this,ent,id);
+    if(ent&&id==='cloak'){
+      if(ent.weaponMesh)ent.weaponMesh.visible=false;
+      WeaponV11.mountCape(ent);
+    }
+  };
+
+  // A stable yaw-only facing rule prevents accidental pitch/roll spins during normal walking.
+  const _animationUpdateV11Base=AnimationSystem.updateEntity;
+  AnimationSystem.updateEntity=function(ent,dt,t){
+    _animationUpdateV11Base.call(this,ent,dt,t);
+    if(!ent||!ent.rig||ent.isClimbing||ent.starStatus||ent.bubbleStatus||ent.electricStatus||ent.vortexState) return;
+    if((ent.ragdollTimer||0)>0.02||(ent.ragdollBlend||0)>0.04||(ent.stunTimer||0)>0.02) return;
+    const speed=Math.hypot(ent.vx||0,ent.vz||0);
+    if(!Number.isFinite(ent.v11FacingYaw))ent.v11FacingYaw=ent.rig.root.rotation.y||0;
+    if(speed>0.45){
+      const desired=Math.atan2(ent.vx,ent.vz);
+      const diff=Math.atan2(Math.sin(desired-ent.v11FacingYaw),Math.cos(desired-ent.v11FacingYaw));
+      ent.v11FacingYaw+=diff*(1-Math.exp(-dt*9.0));
+    }
+    ent.rig.root.rotation.set(0,ent.v11FacingYaw,0);
+  };
+
+  // Physics wrapper: floor queries are height-aware, special states lock safely,
+  // flame reverses the local controls, and the grapple pulls toward a screen point.
+  const _moveEntityV11Base=Physics.moveEntity;
+  Physics.moveEntity=function(ent,mx,mz,dt){
+    if(!ent||!ent.rig)return _moveEntityV11Base.call(this,ent,mx,mz,dt);
+    if(ent.isClimbing)return _moveEntityV11Base.call(this,ent,mx,mz,dt);
+    if(ent.bubbleStatus||ent.starStatus||ent.electricStatus||ent.vortexState){
+      ent.vx=ent.vy=ent.vz=0;
+      return;
+    }
+    let moveX=Number.isFinite(mx)?mx:0,moveZ=Number.isFinite(mz)?mz:0;
+    if(ent.isPlayer&&(ent.burnControlTimer||0)>0){moveX=-moveX;moveZ=-moveZ;}
+    if(ent.grappleTarget){
+      const dx=ent.grappleTarget.x-ent.x,dz=ent.grappleTarget.z-ent.z,d=Math.hypot(dx,dz);
+      if(d<1.05){
+        ent.grappleTarget=null;
+        moveX=0;moveZ=0;
+      }else{
+        moveX=dx/d;moveZ=dz/d;
+      }
+    }
+    if(!Number.isFinite(ent.x)||!Number.isFinite(ent.y)||!Number.isFinite(ent.z)){
+      ent.x=0;ent.y=0.4;ent.z=0;ent.vx=ent.vy=ent.vz=0;
+    }
+    const previousY=ent.y,previousVY=ent.vy;
+    const oldY=this.__floorQueryY,oldVY=this.__floorQueryVY;
+    this.__floorQueryY=previousY;
+    this.__floorQueryVY=previousVY;
+    try{
+      return _moveEntityV11Base.call(this,ent,moveX,moveZ,dt);
+    }finally{
+      this.__floorQueryY=oldY;
+      this.__floorQueryVY=oldVY;
+    }
+  };
+
+  // Real attack states for the requested fantasy tools; ordinary tools keep
+  // their existing V10 hit handling and cooldown behavior.
+  const _performAttackV11Base=Game.performAttack;
+  Game.performAttack=function(ent,overrideId=null,aimAssist=false){
+    if(!ent)return _performAttackV11Base.call(this,ent,overrideId,aimAssist);
+    const wid=overrideId||ent.activeWeapon;
+    const special=['trap','grapple','taser','cloak','flame','hammer','bubble','tornado'];
+    if(!special.includes(wid))return _performAttackV11Base.call(this,ent,overrideId,aimAssist);
+    if(ent.weaponCd>0||ent.stunTimer>0)return;
+    const weapon=WEAPONS.find(w=>w.id===wid);
+    if(!weapon)return;
+    ent.weaponCd=weapon.cd;
+    ent.attackTimer=0.34;
+
+    if(wid==='trap'){
+      const count=typeof activeTrapCount==='function'?activeTrapCount(ent):0;
+      if(count>=3){ent.weaponCd=0;if(ent.isPlayer)UIManager.toast('وضعت ثلاثة فخاخ بالفعل.');return;}
+      const forward=new THREE.Vector3(0,0,1).applyQuaternion(ent.rig.root.quaternion);
+      const x=ent.x+forward.x*1.55,z=ent.z+forward.z*1.55;
+      const floor=Physics.getFloorHeight(x,z,ent.y);
+      const trapMesh=makeBearTrapMesh();
+      trapMesh.position.set(x,floor+0.08,z);
+      trapMesh.rotation.y=ent.rig.root.rotation.y;
+      Engine.scene.add(trapMesh);
+      Engine.traps.push({owner:ent,mesh:trapMesh,life:60,bearTrap:true,triggered:false});
+      if(ent.isPlayer){UIManager.toast('تم نصب الفخ على الطابق الحالي.');SaveSystem.save(ent,ent.house);}
+      if(typeof AudioSynth.trapPlace==='function')AudioSynth.trapPlace();
+      Engine.spawnSparks(x,floor+0.35,z,0xf59e0b,12);
+      return;
+    }
+
+    if(wid==='cloak'){
+      ent.cloakTimer=2.0;
+      WeaponV11.syncCloak(ent,true);
+      if(ent.isPlayer)UIManager.toast('عباءة الإخفاء مفعّلة — ثانيتان.');
+      return;
+    }
+
+    if(wid==='grapple'){
+      const point=Game.__grapplePointer||null;
+      WeaponV11.grappleToScreen(ent,point&&point.x,point&&point.y);
+      return;
+    }
+
+    if(wid==='tornado'){
+      WeaponV11.spawnTornado(ent);
+      AudioSynth.taser();
+      if(ent.isPlayer){UIManager.toast('🌪️ أطلقت إعصارًا دوّارًا يسحب الخصوم ثم يقذفهم!');Engine.camState.shake=0.28;}
+      return;
+    }
+
+    if(wid==='taser'){
+      const target=WeaponV11.pickTarget(ent,32,0.18,!!aimAssist);
+      if(!target){if(ent.isPlayer)UIManager.toast('لا يوجد هدف داخل مدى التيزر.');return;}
+      WeaponV11.showHit(ent,target,wid);
+      WeaponV11.makeElectric(target);
+      AudioSynth.taser();
+      if(ent.isPlayer)UIManager.toast('⚡ صعق الهدف لمدة 3 ثوانٍ!');
+      return;
+    }
+
+    if(wid==='bubble'){
+      const target=WeaponV11.pickTarget(ent,13.5,-0.02,!!aimAssist);
+      if(!target){if(ent.isPlayer)UIManager.toast('🫧 لم تصب الفقاعة أي خصم.');return;}
+      WeaponV11.showHit(ent,target,wid);
+      WeaponV11.makeBubble(target);
+      AudioSynth.taser();
+      if(ent.isPlayer)UIManager.toast('🫧 حُبس الخصم داخل فقاعة — 6 ثوانٍ ثم سقوط!');
+      return;
+    }
+
+    if(wid==='hammer'){
+      const target=WeaponV11.pickTarget(ent,8.5,0.05,!!aimAssist);
+      if(!target){if(ent.isPlayer)UIManager.toast('🔨 اقترب من الخصم واضربه بمطرقة النجوم.');return;}
+      WeaponV11.showHit(ent,target,wid);
+      WeaponV11.makeStar(target);
+      AudioSynth.slap();
+      if(ent.isPlayer)UIManager.toast('⭐ تحول الخصم إلى نجمة لمدة 4 ثوانٍ!');
+      return;
+    }
+
+    if(wid==='flame'){
+      const target=WeaponV11.pickTarget(ent,9.5,0.08,!!aimAssist);
+      if(!target){if(ent.isPlayer)UIManager.toast('🔥 لا يوجد خصم في مدى الصفعة.');return;}
+      WeaponV11.showHit(ent,target,wid);
+      target.burnControlTimer=3.5;
+      WeaponV11.makeBurn(target);
+      const dx=target.x-ent.x,dz=target.z-ent.z,d=Math.hypot(dx,dz)||1;
+      target.vx=(dx/d)*9;target.vz=(dz/d)*9;target.vy=5.5;
+      target.onGround=false;
+      AudioSynth.slap();
+      if(ent.isPlayer)UIManager.toast('🔥 احترق الخصم وانعكس تحكمه لمدة 3.5 ثوانٍ!');
+      return;
+    }
+  };
+
+  // Desktop/touch canvas taps choose the grapple destination. The attack button
+  // and pointer-lock mode use the screen centre as their aiming point.
+  Game.__grapplePointer=null;
+  WeaponV11.bindPointer=function(){
+    const canvas=Engine.renderer&&Engine.renderer.domElement;
+    if(!canvas||canvas.__v11GrappleBound)return;
+    canvas.__v11GrappleBound=true;
+    canvas.addEventListener('pointerdown',ev=>{
+      const player=Game.player;
+      if(!Engine.started||!player||player.activeWeapon!=='grapple')return;
+      if(ev.target!==canvas)return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const locked=document.pointerLockElement===canvas;
+      Game.__grapplePointer=locked?{x:innerWidth/2,y:innerHeight/2}:{x:ev.clientX,y:ev.clientY};
+      Game.performAttack(player,'grapple',true);
+      Game.__grapplePointer=null;
+    },true);
+  };
+  const _gameInitV11Base=Game.init;
+  Game.init=function(){
+    const result=_gameInitV11Base.apply(this,arguments);
+    WeaponV11.bindPointer();
+    return result;
+  };
+
+  // Keep the 15-joint character gait, but use a smooth, yaw-only facing update.
+  const _updatePoolsV11Base=Engine.updatePools;
+  Engine.updatePools=function(dt){
+    _updatePoolsV11Base.call(this,dt);
+    WeaponV11.update(dt);
+  };
+
+  if (typeof Enhancements!=='undefined') Enhancements.ASSET_VERSION=WEAPON_V11_VERSION;
+  try{GameStorage.setItem('brainrot_assets_ready',WEAPON_V11_VERSION);}catch(_){}
+
+
+
+
   window.addEventListener('load', () => Game.init());
 })();
 </script>
