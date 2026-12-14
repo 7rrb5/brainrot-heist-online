@@ -4379,6 +4379,12 @@
     },
     lockHouse(house) {
       house.lockTimer = 60; house.laserGroup.visible = true;
+      if (house.upperDoor) {
+        house.upperDoor.open = false;
+        if (house.upperDoor.pivot) house.upperDoor.pivot.visible = (house.owner?.rebirth||0) >= 2;
+        const glow = house.upperDoor.pivot?.userData?.glowLight;
+        if (glow) glow.intensity = 2.2;
+      }
       house.lockBtnMat.color.setHex(0xff1744); house.lockBtnMat.emissive.setHex(0xd50000); house.lockBtn.position.y = 0.72; house.updateSign();
       if (house.owner && house.owner.isPlayer) { AudioSynth.cash(); UIManager.toast('🔒 تم قفل بيتك بالليزر لمدة 60 ثانية!'); }
     },
@@ -4580,7 +4586,16 @@
         if (h.lockTimer > 0) {
           const prevSec = Math.ceil(h.lockTimer); h.lockTimer = Math.max(0, h.lockTimer - dt);
           if (Math.ceil(h.lockTimer) !== prevSec) h.updateSign();
-          if (h.lockTimer <= 0) { h.laserGroup.visible = false; h.lockBtnMat.color.setHex(0x00e676); h.lockBtnMat.emissive.setHex(0x00c853); h.lockBtn.position.y = 0.82; h.updateSign(); }
+          if (h.lockTimer <= 0) {
+            h.laserGroup.visible = false;
+            if (h.upperDoor) {
+              h.upperDoor.open = true;
+              if (h.upperDoor.pivot) h.upperDoor.pivot.visible = false;
+              const glow = h.upperDoor.pivot?.userData?.glowLight;
+              if (glow) glow.intensity = 0;
+            }
+            h.lockBtnMat.color.setHex(0x00e676); h.lockBtnMat.emissive.setHex(0x00c853); h.lockBtn.position.y = 0.82; h.updateSign();
+          }
         }
         const mult = (h.owner ? rebirthMult(h.owner.rebirth) : 1) * EventSystem.getIncomeMult();
         for (const p of h.pedestals) if (p.brainrot && p.index < unlockedPedestalLimit(h.owner?.rebirth || 0)) { p.storedCash += p.brainrot.income * mult * dt; AnimationSystem.updateBrainrotIdle(p.mesh, t + p.index, dt); }
@@ -5339,44 +5354,7 @@
     finally { Engine.wallColliders = all; }
   };
 
-  // Remote door control is available from every floor, including while standing outside.
-  const upperDoorButton = document.createElement('button');
-  upperDoorButton.id = 'remote-upper-door-control-v3';
-  upperDoorButton.type = 'button';
-  upperDoorButton.style.cssText = [
-    'position:fixed','left:12px','top:52%','transform:translateY(-50%)','z-index:80',
-    'display:none','padding:11px 13px','border:1px solid rgba(255,255,255,.38)',
-    'border-radius:13px','background:rgba(12,27,43,.88)','color:#fff',
-    'font:900 12px system-ui','box-shadow:0 8px 24px rgba(0,0,0,.3)',
-    'backdrop-filter:blur(10px)','cursor:pointer','max-width:155px'
-  ].join(';');
-  document.body.appendChild(upperDoorButton);
-  upperDoorButton.addEventListener('click',() => {
-    const h = Game.player?.house, door = h?.upperDoor;
-    if (!door) return;
-    door.open = !door.open;
-    door.pivot.rotation.y = door.open ? Math.PI/2 : 0;
-    if (door.open) {
-      const px=Game.player.x,pz=Game.player.z;
-      const side= h.group.worldToLocal(new THREE.Vector3(px,0,pz));
-      if (Math.abs(side.x-13.85)<2.3 && Math.abs(side.z-door.centerZ)<2.8 && Game.player.y>FLOOR2_Y-1) {
-        Game.player.x += Math.sin(h.group.rotation.y)*2.0;
-        Game.player.z += Math.cos(h.group.rotation.y)*2.0;
-      }
-    }
-    UIManager.toast(door.open ? 'تم فتح باب الدرج الخارجي.' : 'تم إغلاق باب الدور الثاني من التحكم عن بُعد.');
-  });
-  const updateUpperDoorButton = () => {
-    const h = Game.player?.house, door = h?.upperDoor;
-    const ready = !!(Engine.started && Game.player && door && (Game.player.rebirth||0)>=2);
-    upperDoorButton.style.display = ready ? 'block' : 'none';
-    if (ready) {
-      upperDoorButton.textContent = door.open ? '🔒 إغلاق باب الدور الثاني' : '🔓 فتح باب الدور الثاني';
-      upperDoorButton.style.borderColor = door.open ? 'rgba(248,113,113,.7)' : 'rgba(74,222,128,.7)';
-    }
-    requestAnimationFrame(updateUpperDoorButton);
-  };
-  requestAnimationFrame(updateUpperDoorButton);
+  // The upper-floor laser barrier is controlled by the existing physical house-lock button.
 
   // Saved characters can respawn on floor two or three without being clamped below the house.
   const _createEntityHighFloorRestoreV3 = Game.createEntity;
@@ -5445,8 +5423,8 @@
   };
 
   // Use a fresh cache key so an old mobile copy cannot reuse stale startup state.
-  if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = 'brainrot-startup-walk-v8';
-  try { GameStorage.setItem('brainrot_assets_ready', 'brainrot-startup-walk-v8'); } catch (_) {}
+  if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = 'brainrot-laser-gate-lockbutton-v9';
+  try { GameStorage.setItem('brainrot_assets_ready', 'brainrot-laser-gate-lockbutton-v9'); } catch (_) {}
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
       SaveSystem.save(Game.player, Game.player.house);
@@ -5955,7 +5933,7 @@
       m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; group.add(m); return m;
     };
     const sideDoor = storyNo === 2;
-    const doorZ = -7.15, doorWidth = 4.2, doorHeight = 4.35;
+    const doorZ = -7.15, doorWidth = 6.4, doorHeight = 5.6;
     const doorMin = doorZ - doorWidth/2, doorMax = doorZ + doorWidth/2;
 
     // Solid glass on the back, left and complete front façades.
@@ -5972,29 +5950,37 @@
           floorY + doorHeight + (height-doorHeight)/2, doorZ);
       }
 
-      // Hinged transparent glass door. It opens outward toward the exterior stair.
+      // Wide laser security barrier replaces the hinged door entirely.
+      // It is normally OFF/open and is activated by the existing house-lock button.
       const pivot = new THREE.Group();
-      pivot.name = 'floor-two-right-glass-door-hinge';
-      pivot.position.set(14.12, floorY, doorMin); // leaf sits slightly outside, aligned with the exterior stair landing
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.16, doorHeight, doorWidth), glass);
-      leaf.position.set(0, doorHeight/2, doorWidth/2);
-      leaf.castShadow = true; leaf.receiveShadow = true; pivot.add(leaf);
-      const handle = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), new THREE.MeshStandardMaterial({color:0xffd166,metalness:0.65,roughness:0.25}));
-      handle.position.set(-0.16, doorHeight*0.52, doorWidth*0.78); pivot.add(handle);
-      group.add(pivot);
-
-      const jambMat = frame;
-      for (const z of [doorMin, doorMax]) {
-        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.25, doorHeight, 0.18), jambMat);
-        jamb.position.set(13.70, floorY + doorHeight/2, z); group.add(jamb);
+      pivot.name = 'floor-two-right-laser-security-gate';
+      pivot.position.set(13.92, floorY, doorMin);
+      const laserCore = new THREE.MeshBasicMaterial({ color:0xff1744, transparent:true, opacity:0.96 });
+      const laserGlow = new THREE.MeshBasicMaterial({ color:0xff3355, transparent:true, opacity:0.16, side:THREE.DoubleSide, depthWrite:false });
+      const glowPanel = new THREE.Mesh(new THREE.PlaneGeometry(doorWidth,doorHeight),laserGlow);
+      glowPanel.rotation.y = Math.PI/2;
+      glowPanel.position.set(0,doorHeight/2,doorWidth/2);
+      pivot.add(glowPanel);
+      // Horizontal laser lines spanning the enlarged opening.
+      for(let i=0;i<9;i++) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,doorWidth),laserCore);
+        beam.position.set(0,0.28+i*((doorHeight-0.56)/8),doorWidth/2);
+        pivot.add(beam);
       }
-      const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.28,0.18,doorWidth+0.18),jambMat);
-      lintel.position.set(13.70,floorY+doorHeight,doorZ); group.add(lintel);
-      const threshold = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.12,doorWidth+0.18),jambMat);
-      threshold.position.set(13.85,floorY+0.04,doorZ); group.add(threshold);
+      // Vertical laser lines make the barrier visibly continuous.
+      for(let i=0;i<7;i++) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.075,doorHeight,0.075),laserCore);
+        beam.position.set(0,doorHeight/2,i*(doorWidth/6));
+        pivot.add(beam);
+      }
+      const glowLight = new THREE.PointLight(0xff1744,0,7);
+      glowLight.position.set(-0.35,doorHeight/2,doorWidth/2);
+      pivot.add(glowLight);
+      pivot.userData.glowLight = glowLight;
+      pivot.visible = false;
+      group.add(pivot);
+      house.upperDoor = { pivot, laser: pivot, open:true, centerZ:doorZ, minY:floorY, maxY:floorY+doorHeight };
 
-      pivot.rotation.y = Math.PI/2; // default-open pose matches the logical door state
-      house.upperDoor = { pivot, leaf, open: true, centerZ: doorZ, minY: floorY, maxY: floorY + doorHeight };
       // Height-aware solid glass wall segments and a separate dynamic door collider.
       addLocalWorldCollider(house, 13.85, (-14.45 + doorMin)/2, 0.65, doorMin + 14.45, floorY, topY, 'wall');
       addLocalWorldCollider(house, 13.85, (doorMax + 14.45)/2, 0.65, 14.45 - doorMax, floorY, topY, 'wall');
@@ -6052,17 +6038,7 @@
       const nosing = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.055, 0.09), edge);
       nosing.position.set(centerX, baseY + h + 0.025, z + (run/count)*0.42); group.add(nosing);
     }
-    // Continuous side rails make the climb visually readable.
-    const railGeo = new THREE.CylinderGeometry(0.075, 0.075, Math.hypot(run, rise), 8);
-    for (const side of [-1,1]) {
-      const rail = new THREE.Mesh(railGeo, edge);
-      rail.position.set(centerX + side*1.62, baseY + rise/2, (zStart+zEnd)/2);
-      rail.rotation.x = Math.atan2(run, rise); group.add(rail);
-      for (let i=0;i<=8;i++) {
-        const p = i/8, post = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.75,6), edge);
-        post.position.set(centerX+side*1.62, baseY+rise*p+0.38, zStart-run*p); group.add(post);
-      }
-    }
+    // Exterior staircase intentionally has no decorative side-rail metalwork.
     parent.add(group);
     return { x:centerX, zStart, zEnd, baseY, topY, width:3.3, group };
   }
@@ -6219,7 +6195,7 @@
 
     // Floor 2: guarantee the exterior right-side stair exists on the final house.
     // Earlier layout wrappers may be bypassed by another buildHouse wrapper; create
-    // the stair here as a final fallback instead of aborting game startup.
+    // the stair here as a final, idempotent fallback instead of aborting game startup.
     if (!house.exteriorStair?.group) {
       const fallbackStair = addStaircase(
         house.group, 17.0, 10.2, -7.15, 0.4, FLOOR2_Y,
@@ -6231,7 +6207,7 @@
     const stair2 = house.exteriorStair;
     house.stair2 = stair2;
 
-    // Ensure the outside landing exists even if the earlier layout pass was skipped.
+    // Ensure the outside landing is present even if the earlier layout pass was skipped.
     if (!house.group.getObjectByName('right-exterior-floor-two-landing')) {
       const landing = new THREE.Mesh(
         new THREE.BoxGeometry(3.8, 0.38, 4.8),
@@ -6263,7 +6239,7 @@
       this.floor2.visible = r>=2;
       this.floor3.visible = r>=12;
       if (this.exteriorStair?.group) this.exteriorStair.group.visible = r>=2;
-      if (this.upperDoor?.pivot) this.upperDoor.pivot.visible = r>=2;
+      if (this.upperDoor?.pivot) this.upperDoor.pivot.visible = r>=2 && !this.upperDoor.open;
       if (this.stair3?.group) this.stair3.group.visible = r>=12;
       if (this.ladderHatch) this.ladderHatch.visible = r<12;
       const floor2Slots=Math.min(10,Math.max(0,r-1));
