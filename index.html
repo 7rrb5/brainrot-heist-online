@@ -997,7 +997,8 @@
         tan:        new THREE.MeshStandardMaterial({ color: 0xd7a86e, roughness: 0.55 }),
         wood:       new THREE.MeshStandardMaterial({ map: this.textures.wood, roughness: 0.7 }),
         green:      new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.5 }),
-        darkGreen:  new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.55 }),        olive:      new THREE.MeshStandardMaterial({ color: 0x4d5d33, roughness: 0.6 }),
+        darkGreen:  new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.55 }),
+        olive:      new THREE.MeshStandardMaterial({ color: 0x4d5d33, roughness: 0.6 }),
         white:      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }),
         cream:      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 }),
         red:        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 }),
@@ -1996,7 +1997,8 @@
           const rice = new THREE.Mesh(new THREE.CylinderGeometry(0.51, 0.51, 1.18, 12), S.white); rice.position.y = 1.05; body.add(rice);
           const core = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.21, 10), S.orange); core.position.y = 1.05; body.add(core);
           addRobloxLimbs(body, S.orange, S.dark, S.white, 0.56, 1.1, 0.45);
-          addEyes(body, 0, 1.25, 0.52, 0.18, 0.09); addMouth(body, 0, 1.0, 0.53, 0.24, 'tongue'); break;        }
+          addEyes(body, 0, 1.25, 0.52, 0.18, 0.09); addMouth(body, 0, 1.0, 0.53, 0.24, 'tongue'); break;
+        }
         case 61: { // Quivioli Ameleonni: green chameleon rotating eyes + curled tongue + hairy kiwi body
           const kiwi = new THREE.Mesh(new THREE.SphereGeometry(0.56, 12, 10), S.brown); kiwi.scale.set(0.95, 1.15, 0.9); kiwi.position.y = 1.02; body.add(kiwi);
           const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.46, 0.68), S.green); head.position.set(0, 1.65, 0.15); body.add(head);
@@ -2995,7 +2997,8 @@
     graphics: 'medium', started: false,
 
     init() {
-      const canvas = document.getElementById('game-canvas');      this.scene = new THREE.Scene();
+      const canvas = document.getElementById('game-canvas');
+      this.scene = new THREE.Scene();
       this.scene.fog = new THREE.FogExp2(0xc7e9fb, 0.0022);
       this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 520);
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -3994,7 +3997,8 @@
       document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('open')));
       document.getElementById('set-sens').addEventListener('input', e => Engine.camState.sens = parseFloat(e.target.value));
       document.getElementById('set-vol').addEventListener('input', e => AudioSynth.volume = parseFloat(e.target.value));
-      document.getElementById('set-autocollect').addEventListener('change', e => this.autoCollect = e.target.checked);      document.getElementById('btn-do-fuse').addEventListener('click', () => Game.executeFuse());
+      document.getElementById('set-autocollect').addEventListener('change', e => this.autoCollect = e.target.checked);
+      document.getElementById('btn-do-fuse').addEventListener('click', () => Game.executeFuse());
 
       const dp = document.getElementById('desktop-prompt');
       dp.addEventListener('mousedown', () => {
@@ -4581,7 +4585,7 @@
             if (empty) { this.placeBrainrotInPedestal(ent.house, empty, def); if (ent.isPlayer) { AudioSynth.cash(); UIManager.toast(`🎉 تم إيداع ${def.name} في بيتك!`); } }
           }
           if (!ent.isPlayer || UIManager.autoCollect) {
-            for (const p of ent.house.pedestals) if (p.brainrot && p.index < unlockedPedestalLimit(ent.rebirth) && p.storedCash >= 1 && Math.hypot(ent.x - p.worldPadPos.x, ent.z - p.worldPadPos.z) < 2.2) {
+            for (const p of ent.house.pedestals) if (p.brainrot && p.index < unlockedPedestalLimit(ent.rebirth) && p.storedCash >= 1 && Math.hypot(ent.x - p.worldPadPos.x, ent.z - p.worldPadPos.z) < 2.2 && Math.abs((ent.y ?? 0.4) - (p.worldPadPos.y ?? 0.4)) < 2.8) {
               const amt = Math.floor(p.storedCash); ent.cash += amt; p.storedCash -= amt;
               if (ent.isPlayer) { AudioSynth.cash(); Engine.spawnCashPopup(p.worldPadPos.x, 1.2, p.worldPadPos.z, `+${fmtMoney(amt)}`); }
             }
@@ -4993,7 +4997,8 @@
       const count=btn.querySelector('[data-slot-count]');
       if(wid==='trap'){if(count)count.textContent=`${left}/3`;btn.title=`${w.name} — ${left} فخ متاح`;}
       else if(count)count.textContent='';
-    });  };
+    });
+  };
 
   // Reusable layout editor: every individual action button and every tool slot
   // has its own saved transform, not only its containing panel.
@@ -5144,6 +5149,199 @@
   // Keep the Rebirth experience clean, separate and icon-free.
   const _renderRebirthCleanV2=Enhancements.renderRebirthRequirements;
   Enhancements.renderRebirthRequirements=function(){_renderRebirthCleanV2.call(this);const action=document.getElementById('btn-rebirth-from-req');if(action&&action.textContent.includes('✨'))action.textContent=action.textContent.replace('✨','').trim();};
+
+
+
+  // ========================================================================
+  // HOUSE LAYOUT V3 — exterior right staircase, sealed glass floors,
+  // floor-aware cash collection, improved pedestal spacing and orientations.
+  // ========================================================================
+  const HOUSE_LAYOUT_V3 = 'brainrot-house-layout-glass-exterior-stair-v3';
+
+  const _buildHouseExteriorStairV3 = Engine.buildHouse;
+  Engine.buildHouse = function(...args) {
+    const house = _buildHouseExteriorStairV3.apply(this,args);
+    if (!house || house.__layoutV3Ready) return house;
+    house.__layoutV3Ready = true;
+    house.group.updateMatrixWorld(true);
+
+    // Rebuild the ground-floor ten slots into two clean rows of five.
+    const baseXs = [-8.5,-4.25,0,4.25,8.5], baseZs = [-5.2,5.2];
+    for (let i=0;i<Math.min(10,house.pedestals.length);i++) {
+      const p = house.pedestals[i], row = Math.floor(i/5), col = i%5;
+      p.group.position.set(baseXs[col],0.4,baseZs[row]);
+      p.floorNumber = 1;
+      p.cashPad = p.cashPad || p.group.children.find(o => o.isMesh && o.geometry?.parameters &&
+        Math.abs((o.geometry.parameters.width||0)-1.8)<0.08 && Math.abs((o.geometry.parameters.height||0)-0.12)<0.04);
+      if (p.cashPad) p.cashPad.position.set(0,0.06,2.25);
+      p.facingYaw = baseXs[col] > 1 ? -Math.PI/2 : baseXs[col] < -1 ? Math.PI/2 : 0;
+    }
+
+    // Re-space the upper floors as two balanced rows, preserving ten dedicated slots each.
+    const upperXs = [-8.5,-4.25,0,4.25,8.5], upperZs = [-5.2,5.2];
+    for (let i=10;i<house.pedestals.length;i++) {
+      const p = house.pedestals[i], slot = i-10, row = Math.floor((slot%10)/5), col = slot%5;
+      const floorY = p.floorNumber===3 ? FLOOR3_Y : FLOOR2_Y;
+      p.group.position.set(upperXs[col],floorY,upperZs[row]);
+      if (p.cashPad) p.cashPad.position.set(0,0.06,2.22);
+      p.facingYaw = upperXs[col] > 1 ? -Math.PI/2 : upperXs[col] < -1 ? Math.PI/2 : 0;
+    }
+    house.group.updateMatrixWorld(true);
+    for (const p of house.pedestals) {
+      p.group.updateMatrixWorld(true);
+      p.group.getWorldPosition(p.worldPedPos);
+      const pad = p.cashPad;
+      if (pad) p.worldPadPos.copy(pad.getWorldPosition(new THREE.Vector3()));
+      else p.worldPadPos.copy(p.group.localToWorld(new THREE.Vector3(0,0.06,2.2)));
+    }
+
+    // Replace the old staircase inside floor two with a wide stair outside the RIGHT wall.
+    if (house.stair2?.group) house.stair2.group.visible = false;
+    if (house.floor2Laser?.parent) house.floor2Laser.parent.remove(house.floor2Laser);
+    // Remove only the old internal stair laser collider (keep the ground-floor entrance lock).
+    Engine.wallColliders = Engine.wallColliders.filter(c => {
+      if (c.houseRef!==house || c.tag!=='gate') return true;
+      const cx=(c.minX+c.maxX)/2, cz=(c.minZ+c.maxZ)/2;
+      const local=house.group.worldToLocal(new THREE.Vector3(cx,0,cz));
+      return !(Math.abs(local.x-10.35)<2.4 && Math.abs(local.z-9.55)<2.4);
+    });
+
+    // Cap the abandoned internal floor opening, so the second floor is a continuous deck.
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(4.85,0.44,18.85),ProceduralAssets.materials.marble);
+    cap.name='sealed-old-internal-stair-opening';
+    cap.position.set(10.35,FLOOR2_Y-0.21,1.55); cap.receiveShadow=true; cap.castShadow=true; house.group.add(cap);
+
+    const outerStair = addStaircase(house.group,16.25,10.2,-7.15,0.4,FLOOR2_Y,'exterior-right-stair-to-floor-2');
+    house.stair2 = outerStair;
+    house.exteriorStair = outerStair;
+    const landing = new THREE.Mesh(new THREE.BoxGeometry(3.8,0.38,4.8),ProceduralAssets.materials.marble);
+    landing.name='right-exterior-floor-two-landing';
+    landing.position.set(14.85,FLOOR2_Y-0.19,-7.15); landing.castShadow=true; landing.receiveShadow=true; house.group.add(landing);
+    const landingEdge = new THREE.Mesh(new THREE.BoxGeometry(3.9,0.08,4.9),new THREE.MeshStandardMaterial({color:0x38bdf8,metalness:0.4,roughness:0.35,emissive:0x075985,emissiveIntensity:0.26}));
+    landingEdge.position.set(14.85,FLOOR2_Y+0.025,-7.15); house.group.add(landingEdge);
+
+    // Add architectural perimeter trims for a more finished upper-floor appearance.
+    const trimMat = new THREE.MeshStandardMaterial({color:0x24364b,metalness:0.62,roughness:0.3});
+    for (const y of [FLOOR2_Y+0.04,FLOOR3_Y+0.04]) {
+      const parent = y < FLOOR3_Y+1 ? house.group : house.floor2;
+      for (const z of [-14.1,14.1]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(27.4,0.16,0.22),trimMat);
+        beam.position.set(0,y,z); parent.add(beam);
+      }
+      for (const x of [-13.5,13.5]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.16,27.4),trimMat);
+        beam.position.set(x,y,0); parent.add(beam);
+      }
+    }
+
+    // Keep the exterior stair hidden until floor two is unlocked.
+    const previousSync = house.syncFloorUnlocks;
+    house.syncFloorUnlocks = function(rebirth) {
+      previousSync.call(this,rebirth);
+      const enabled = (Number(rebirth)||0) >= 2;
+      if (this.exteriorStair?.group) this.exteriorStair.group.visible = enabled;
+      if (this.upperDoor?.pivot) this.upperDoor.pivot.visible = enabled;
+    };
+    house.syncFloorUnlocks(house.owner?.rebirth||0);
+    house.group.updateMatrixWorld(true);
+    return house;
+  };
+
+  // Brainrots face their opposite row: the left and right banks look toward each other.
+  const _placeBrainrotFacingV3 = Game.placeBrainrotInPedestal;
+  Game.placeBrainrotInPedestal = function(house,ped,def,initialCash=0) {
+    const result = _placeBrainrotFacingV3.call(this,house,ped,def,initialCash);
+    if (ped?.mesh) {
+      const x = Number(ped.group?.position?.x)||0;
+      ped.facingYaw = x>1 ? -Math.PI/2 : x<-1 ? Math.PI/2 : 0;
+      ped.mesh.rotation.y = ped.facingYaw;
+      ped.mesh.userData.faceTarget = x>1 ? 'center-left' : x<-1 ? 'center-right' : 'front-viewer';
+    }
+    return result;
+  };
+
+  // The external staircase is outside the old house bounds; give it a continuous climb surface.
+  const _getFloorHeightExteriorV3 = Physics.getFloorHeight;
+  Physics.getFloorHeight = function(x,z) {
+    for (const h of Engine.houses) {
+      if (!h?.group || !h.exteriorStair || (h.owner?.rebirth||0)<2) continue;
+      h.group.updateMatrixWorld(true);
+      const local = h.group.worldToLocal(new THREE.Vector3(x,0,z));
+      const stair = h.exteriorStair;
+      if (Math.abs(local.x-stair.x) <= stair.width/2 + 0.18 && local.z <= stair.zStart + 0.25 && local.z >= stair.zEnd - 0.25) {
+        const progress = THREE.MathUtils.clamp((stair.zStart-local.z)/(stair.zStart-stair.zEnd),0,1);
+        return stair.baseY + (stair.topY-stair.baseY)*progress;
+      }
+      // Flat upper landing links the outside stair to the right-side glass door.
+      if (local.x>=12.5 && local.x<=17.2 && Math.abs(local.z+7.15)<=2.55 && (h.owner?.rebirth||0)>=2) return FLOOR2_Y;
+    }
+    return _getFloorHeightExteriorV3.call(this,x,z);
+  };
+
+  // The glass door's collider is removed only while the hinged door is open.
+  const _moveEntityGlassDoorV3 = Physics.moveEntity;
+  Physics.moveEntity = function(ent,mx,mz,dt) {
+    const all = Engine.wallColliders;
+    const hasOpenDoor = all.some(c => c.tag==='upper-door' && c.houseRef?.upperDoor?.open);
+    if (!hasOpenDoor) return _moveEntityGlassDoorV3.call(this,ent,mx,mz,dt);
+    Engine.wallColliders = all.filter(c => !(c.tag==='upper-door' && c.houseRef?.upperDoor?.open));
+    try { return _moveEntityGlassDoorV3.call(this,ent,mx,mz,dt); }
+    finally { Engine.wallColliders = all; }
+  };
+
+  // Remote door control is available from every floor, including while standing outside.
+  const upperDoorButton = document.createElement('button');
+  upperDoorButton.id = 'remote-upper-door-control-v3';
+  upperDoorButton.type = 'button';
+  upperDoorButton.style.cssText = [
+    'position:fixed','left:12px','top:52%','transform:translateY(-50%)','z-index:80',
+    'display:none','padding:11px 13px','border:1px solid rgba(255,255,255,.38)',
+    'border-radius:13px','background:rgba(12,27,43,.88)','color:#fff',
+    'font:900 12px system-ui','box-shadow:0 8px 24px rgba(0,0,0,.3)',
+    'backdrop-filter:blur(10px)','cursor:pointer','max-width:155px'
+  ].join(';');
+  document.body.appendChild(upperDoorButton);
+  upperDoorButton.addEventListener('click',() => {
+    const h = Game.player?.house, door = h?.upperDoor;
+    if (!door) return;
+    door.open = !door.open;
+    door.pivot.rotation.y = door.open ? Math.PI/2 : 0;
+    if (door.open) {
+      const px=Game.player.x,pz=Game.player.z;
+      const side= h.group.worldToLocal(new THREE.Vector3(px,0,pz));
+      if (Math.abs(side.x-13.85)<2.3 && Math.abs(side.z-door.centerZ)<2.8 && Game.player.y>FLOOR2_Y-1) {
+        Game.player.x += Math.sin(h.group.rotation.y)*2.0;
+        Game.player.z += Math.cos(h.group.rotation.y)*2.0;
+      }
+    }
+    UIManager.toast(door.open ? 'تم فتح باب الدرج الخارجي.' : 'تم إغلاق باب الدور الثاني من التحكم عن بُعد.');
+  });
+  const updateUpperDoorButton = () => {
+    const h = Game.player?.house, door = h?.upperDoor;
+    const ready = !!(Engine.started && Game.player && door && (Game.player.rebirth||0)>=2);
+    upperDoorButton.style.display = ready ? 'block' : 'none';
+    if (ready) {
+      upperDoorButton.textContent = door.open ? '🔒 إغلاق باب الدور الثاني' : '🔓 فتح باب الدور الثاني';
+      upperDoorButton.style.borderColor = door.open ? 'rgba(248,113,113,.7)' : 'rgba(74,222,128,.7)';
+    }
+    requestAnimationFrame(updateUpperDoorButton);
+  };
+  requestAnimationFrame(updateUpperDoorButton);
+
+  // Saved characters can respawn on floor two or three without being clamped below the house.
+  const _createEntityHighFloorRestoreV3 = Game.createEntity;
+  Game.createEntity = function(name,house,isPlayer,saved,idx) {
+    const ent = _createEntityHighFloorRestoreV3.call(this,name,house,isPlayer,saved,idx);
+    const pos = saved?.position;
+    if (pos && Number.isFinite(Number(pos.y)) && Number.isFinite(Number(pos.x)) && Number.isFinite(Number(pos.z))) {
+      ent.x = Number(pos.x); ent.y = THREE.MathUtils.clamp(Number(pos.y),0.4,FLOOR_TOP-0.6); ent.z = Number(pos.z);
+      ent.rig.root.position.set(ent.x,ent.y,ent.z);
+      ent.rig.root.updateMatrixWorld(true);
+    }
+    return ent;
+  };
+
+  try { localStorage.setItem('brainrot_assets_ready', HOUSE_LAYOUT_V3); } catch(_) {}
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
       SaveSystem.save(Game.player, Game.player.house);
@@ -5637,32 +5835,96 @@
   }
   function addUpperGlassStory(house, group, floorY, topY, storyNo) {
     const glass = floorGlassMaterial();
-    const frame = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.62, roughness: 0.28 });
+    const frame = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.68, roughness: 0.26 });
     const mid = (floorY + topY) * 0.5, height = topY - floorY;
-    const pane = (w,h,d,x,y,z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), glass);
-      m.position.set(x,y,z); m.castShadow = true; group.add(m); return m;
+    const pane = (w,h,d,x,y,z, material = glass) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+      m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; group.add(m); return m;
     };
-    // Back and side glazing.
+    const sideDoor = storyNo === 2;
+    const doorZ = -7.15, doorWidth = 4.2, doorHeight = 4.35;
+    const doorMin = doorZ - doorWidth/2, doorMax = doorZ + doorWidth/2;
+
+    // Solid glass on the back, left and complete front façades.
     pane(27.5, height, 0.22, 0, mid, -14.45);
     pane(0.22, height, 27.8, -13.85, mid, 0);
-    pane(0.22, height, 27.8, 13.85, mid, 0);
-    // Two front panes leave a modest central visual opening; the home remains enclosed by glass.
-    pane(10.2, height, 0.22, -8.8, mid, 14.45);
-    pane(10.2, height, 0.22, 8.8, mid, 14.45);
-    // Floor/ceiling edge beams and vertical glass mullions.
-    for (const x of [-13.7, -9, -4.5, 0, 4.5, 9, 13.7]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, height, 0.14), frame);
-      post.position.set(x, mid, 14.27); group.add(post);
+    pane(27.5, height, 0.22, 0, mid, 14.45);
+
+    if (sideDoor) {
+      // Right façade: glass below and above the door, plus glass on both sides.
+      pane(0.22, height, doorMin + 14.45, 13.85, mid, (-14.45 + doorMin)/2);
+      pane(0.22, height, 14.45 - doorMax, 13.85, mid, (doorMax + 14.45)/2);
+      if (height > doorHeight) {
+        pane(0.22, height - doorHeight, doorWidth, 13.85,
+          floorY + doorHeight + (height-doorHeight)/2, doorZ);
+      }
+
+      // Hinged transparent glass door. It opens outward toward the exterior stair.
+      const pivot = new THREE.Group();
+      pivot.name = 'floor-two-right-glass-door-hinge';
+      pivot.position.set(13.85, floorY, doorMin);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.16, doorHeight, doorWidth), glass);
+      leaf.position.set(0, doorHeight/2, doorWidth/2);
+      leaf.castShadow = true; leaf.receiveShadow = true; pivot.add(leaf);
+      const handle = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), new THREE.MeshStandardMaterial({color:0xffd166,metalness:0.65,roughness:0.25}));
+      handle.position.set(-0.16, doorHeight*0.52, doorWidth*0.78); pivot.add(handle);
+      group.add(pivot);
+
+      const jambMat = frame;
+      for (const z of [doorMin, doorMax]) {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.25, doorHeight, 0.18), jambMat);
+        jamb.position.set(13.70, floorY + doorHeight/2, z); group.add(jamb);
+      }
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.28,0.18,doorWidth+0.18),jambMat);
+      lintel.position.set(13.70,floorY+doorHeight,doorZ); group.add(lintel);
+      const threshold = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.12,doorWidth+0.18),jambMat);
+      threshold.position.set(13.85,floorY+0.04,doorZ); group.add(threshold);
+
+      pivot.rotation.y = Math.PI/2; // default-open pose matches the logical door state
+      house.upperDoor = { pivot, leaf, open: true, centerZ: doorZ, minY: floorY, maxY: floorY + doorHeight };
+      // Height-aware solid glass wall segments and a separate dynamic door collider.
+      addLocalWorldCollider(house, 13.85, (-14.45 + doorMin)/2, 0.65, doorMin + 14.45, floorY, topY, 'wall');
+      addLocalWorldCollider(house, 13.85, (doorMax + 14.45)/2, 0.65, 14.45 - doorMax, floorY, topY, 'wall');
+      addLocalWorldCollider(house, 13.85, doorZ, 0.65, doorWidth, floorY + doorHeight, topY, 'wall');
+      addLocalWorldCollider(house, 13.85, doorZ, 0.65, doorWidth, floorY, floorY + doorHeight, 'upper-door');
+    } else {
+      // Floor 3 has no doorway or access gap; it is sealed on every side.
+      pane(0.22, height, 27.8, 13.85, mid, 0);
+      addLocalWorldCollider(house, 13.85, 0, 0.65, 28, floorY, topY, 'wall');
     }
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(27.8, 0.18, 0.18), frame);
-    topRail.position.set(0, topY, 14.28); group.add(topRail);
-    // Colliders are height-aware in the movement wrapper below.
+
+    // Dark steel mullions on all four façades give the upper rooms a framed glass-house look.
+    const posts = [-13.7,-9.2,-4.6,0,4.6,9.2,13.7];
+    for (const x of posts) {
+      for (const z of [-14.27,14.27]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.13,height,0.16),frame);
+        post.position.set(x,mid,z); post.castShadow = true; group.add(post);
+      }
+    }
+    for (const z of posts) {
+      for (const x of [-13.70,13.70]) {
+        if (sideDoor && x > 0 && z > doorMin-0.2 && z < doorMax+0.2) continue;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.16,height,0.13),frame);
+        post.position.set(x,mid,z); post.castShadow = true; group.add(post);
+      }
+    }
+    const railMat = frame;
+    for (const y of [floorY+0.14, topY-0.12]) {
+      for (const z of [-14.27,14.27]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(27.8,0.18,0.18),railMat);
+        rail.position.set(0,y,z); group.add(rail);
+      }
+      for (const x of [-13.70,13.70]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,27.8),railMat);
+        rail.position.set(x,y,0); group.add(rail);
+      }
+    }
+
+    // Collision volumes match the glass shell. The front wall is now completely sealed.
     addLocalWorldCollider(house, 0, -14.45, 28, 0.65, floorY, topY, 'wall');
     addLocalWorldCollider(house, -13.85, 0, 0.65, 28, floorY, topY, 'wall');
-    addLocalWorldCollider(house, 13.85, 0, 0.65, 28, floorY, topY, 'wall');
-    addLocalWorldCollider(house, -8.8, 14.45, 10.4, 0.65, floorY, topY, 'wall');
-    addLocalWorldCollider(house, 8.8, 14.45, 10.4, 0.65, floorY, topY, 'wall');
+    addLocalWorldCollider(house, 0, 14.45, 28, 0.65, floorY, topY, 'wall');
+    if (!sideDoor) addLocalWorldCollider(house, 13.85, 0, 0.65, 28, floorY, topY, 'wall');
   }
   function addStaircase(parent, centerX, zStart, zEnd, baseY, topY, label) {
     const count = 40, run = zStart - zEnd, rise = topY - baseY;
@@ -5714,10 +5976,12 @@
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.38,1.62,12),ringMat);
     ring.rotation.x=-Math.PI/2; ring.position.y=0.62; group.add(ring);
     const pad = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.12,1.4),new THREE.MeshStandardMaterial({color:0x00e676,emissive:0x00c853,emissiveIntensity:0.45}));
-    pad.position.set(0,0.06,0); group.add(pad);
+    pad.position.set(0,0.06,2.22); group.add(pad);
+    const accent = new THREE.Mesh(new THREE.TorusGeometry(1.56,0.055,8,32),new THREE.MeshBasicMaterial({color:0x6ee7ff,transparent:true,opacity:0.72}));
+    accent.rotation.x = Math.PI/2; accent.position.y = 0.64; group.add(accent);
     const worldPadPos = new THREE.Vector3(), worldPedPos = new THREE.Vector3();
     house.group.updateMatrixWorld(true); pad.getWorldPosition(worldPadPos); group.getWorldPosition(worldPedPos);
-    const ped = { index, group, ringMat, worldPadPos, worldPedPos, brainrot:null, mesh:null, storedCash:0, floorNumber };
+    const ped = { index, group, ringMat, worldPadPos, worldPedPos, brainrot:null, mesh:null, storedCash:0, floorNumber, cashPad:pad };
     house.pedestals.push(ped);
     return ped;
   }
@@ -5992,7 +6256,8 @@
     const next=player.rebirth+1;
     const rewards=WEAPONS.filter(w=>w.reqRebirth===next);
     box.innerHTML=`<div class="rb-weapon-rewards-head"><span>مكافآت الأسلحة عند Rebirth ${next}</span><span>صور الأدوات</span></div>`+
-      (rewards.length?`<div class="rb-weapon-reward-grid">${rewards.map(w=>{        const owned=player.unlockedWeapons.has(w.id);
+      (rewards.length?`<div class="rb-weapon-reward-grid">${rewards.map(w=>{
+        const owned=player.unlockedWeapons.has(w.id);
         return `<div class="rb-weapon-reward ${owned?'owned':''}"><div class="rb-weapon-reward-art">${weaponArtSvg(w.id)}</div><b>${w.name}</b><small>${owned?'مملوك بالفعل':'يُفتح كمكافأة عند الترقية'}</small></div>`;
       }).join('')}</div>`:'<div style="font-size:11px;color:#94a3b8">لا توجد مكافأة سلاح جديدة في مستوى Rebirth التالي.</div>');
     const slots=unlockedPedestalLimit(player.rebirth);
