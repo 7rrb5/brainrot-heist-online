@@ -6145,7 +6145,7 @@
       h.group.updateMatrixWorld(true);
       const local = h.group.worldToLocal(new THREE.Vector3(x,0,z));
       const lx=local.x,lz=local.z;
-      if (Math.abs(lx)>13.0 || Math.abs(lz)>14.0) continue;
+      if (Math.abs(lx)>19.0 || Math.abs(lz)>14.0) continue; // include the exterior right-side stair
       const base=0.4, f2=h.floorY2||FLOOR2_Y, f3=h.floorY3||FLOOR3_Y;
       // The right-hand staircase from the ground to floor two can be climbed or descended.
       if (h.owner && h.owner.rebirth>=2 && Math.abs(lx-(h.stair2?.x??10.35))<1.8 && lz<=10.0 && lz>=-6.7) {
