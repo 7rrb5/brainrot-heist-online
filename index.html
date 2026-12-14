@@ -64,7 +64,7 @@
       background: rgba(255,255,255,0.06); color: #cbd5e1; font-weight: 700; font-size: 13px; cursor: pointer;
     }
     .seg-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
-    .primary-btn {
+    .primary-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent;
       width: 100%; margin-top: 20px; padding: 14px; border: none; border-radius: 14px;
       background: linear-gradient(135deg, #00e676, #00b0ff); color: #05131a;
       font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 8px 24px rgba(0,230,118,0.35);
@@ -673,6 +673,51 @@
 (() => {
   'use strict';
 
+  // Android may expose downloaded HTML through content:// and deny localStorage.
+  // Keep the game playable with an in-memory fallback when persistent storage is blocked.
+  const GameStorage = (() => {
+    const memory = new Map();
+    let nativeStore = null;
+    try {
+      nativeStore = window.localStorage;
+      const probe = '__brainrot_storage_probe__';
+      nativeStore.setItem(probe, '1');
+      nativeStore.removeItem(probe);
+    } catch (e) {
+      nativeStore = null;
+      console.warn('Persistent storage is restricted; temporary in-memory saves are enabled.');
+    }
+    return {
+      get length() {
+        try { return nativeStore ? nativeStore.length : memory.size; } catch (_) { return memory.size; }
+      },
+      key(index) {
+        try { return nativeStore ? nativeStore.key(index) : Array.from(memory.keys())[index] ?? null; }
+        catch (_) { return Array.from(memory.keys())[index] ?? null; }
+      },
+      getItem(key) {
+        key = String(key);
+        try {
+          const value = nativeStore ? nativeStore.getItem(key) : null;
+          return value !== null && value !== undefined ? value : (memory.has(key) ? memory.get(key) : null);
+        } catch (_) { return memory.has(key) ? memory.get(key) : null; }
+      },
+      setItem(key, value) {
+        key = String(key); value = String(value);
+        memory.set(key, value);
+        try { if (nativeStore) nativeStore.setItem(key, value); } catch (_) {}
+      },
+      removeItem(key) {
+        key = String(key); memory.delete(key);
+        try { if (nativeStore) nativeStore.removeItem(key); } catch (_) {}
+      },
+      clear() {
+        memory.clear();
+        try { if (nativeStore) nativeStore.clear(); } catch (_) {}
+      }
+    };
+  })();
+
   // =========================================================================
   // 1. COMPLETE BRAINROT DATABASE (54 Characters, 7 Rarities)
   // =========================================================================
@@ -912,12 +957,12 @@
     LEGACY_KEY: 'steal_brainrot_3d_v3',
     load() {
       try {
-        const current = localStorage.getItem(this.KEY);
-        const legacy = current ? null : localStorage.getItem(this.LEGACY_KEY);
+        const current = GameStorage.getItem(this.KEY);
+        const legacy = current ? null : GameStorage.getItem(this.LEGACY_KEY);
         const raw = current || legacy;
         if (!raw) return null;
         const data = JSON.parse(raw);
-        if (!current && data) localStorage.setItem(this.KEY, JSON.stringify({ ...data, version: 4 }));
+        if (!current && data) GameStorage.setItem(this.KEY, JSON.stringify({ ...data, version: 4 }));
         return data;
       } catch (e) { console.warn('Save load failed', e); return null; }
     },
@@ -929,7 +974,7 @@
           volume: AudioSynth?.volume ?? 0.6,
           autoCollect: UIManager?.autoCollect ?? true,
           graphics: Engine?.graphics ?? 'medium',
-          orientation: localStorage.getItem('brainrot_orientation') || 'auto'
+          orientation: GameStorage.getItem('brainrot_orientation') || 'auto'
         };
         const payload = {
           version: 4, savedAt: Date.now(),
@@ -938,7 +983,7 @@
           position: { x: player.x, y: player.y, z: player.z },
           camera: { yaw: Engine.camState.yaw, pitch: Engine.camState.pitch, dist: Engine.camState.dist, targetDist: Engine.camState.targetDist },
           settings,
-          uiLayout: (() => { try { return JSON.parse(localStorage.getItem('brainrot_ui_layout_v2') || '{}'); } catch (_) { return {}; } })(),
+          uiLayout: (() => { try { return JSON.parse(GameStorage.getItem('brainrot_ui_layout_v2') || '{}'); } catch (_) { return {}; } })(),
           pedestals: house.pedestals.map(p => p.brainrot ? { id: p.brainrot.id, stored: Math.floor(p.storedCash) } : null),
           houseLockTimer: house.lockTimer || 0,
           bots: (Game.entities || []).filter(ent => !ent.isPlayer).map(ent => ({ name: ent.name, cash: Math.floor(ent.cash), rebirth: ent.rebirth, weapons: Array.from(ent.unlockedWeapons), activeWeapon: ent.activeWeapon, position: { x: ent.x, y: ent.y, z: ent.z }, houseLockTimer: ent.house.lockTimer || 0, pedestals: ent.house.pedestals.map(p => p.brainrot ? { id: p.brainrot.id, stored: Math.floor(p.storedCash) } : null) })),
@@ -946,15 +991,15 @@
           activeEventId: EventSystem.active?.id || null, eventTimer: EventSystem.active ? EventSystem.timer : 0
         };
         const json = JSON.stringify(payload);
-        localStorage.setItem(this.KEY, json);
-        try { localStorage.setItem('brainrot_save_backup_v4', json); } catch (_) {}
+        GameStorage.setItem(this.KEY, json);
+        try { GameStorage.setItem('brainrot_save_backup_v4', json); } catch (_) {}
         return true;
       } catch (e) { console.warn('Save failed', e); return false; }
     },
     clear() {
       try {
-        localStorage.removeItem(this.KEY); localStorage.removeItem(this.LEGACY_KEY);
-        localStorage.removeItem('brainrot_save_backup_v4'); localStorage.removeItem('brainrot_ui_layout_v2');
+        GameStorage.removeItem(this.KEY); GameStorage.removeItem(this.LEGACY_KEY);
+        GameStorage.removeItem('brainrot_save_backup_v4'); GameStorage.removeItem('brainrot_ui_layout_v2');
       } catch (e) {}
     }
   };
@@ -3977,7 +4022,11 @@
       document.getElementById('btn-admin-stop-event').addEventListener('click', () => EventSystem.stopEvent(false));
       document.getElementById('admin-rarity').addEventListener('change', () => AdminSystem.renderList());
       document.getElementById('admin-search').addEventListener('input', () => AdminSystem.renderList());
-      document.getElementById('btn-start-game').addEventListener('click', () => {
+      document.getElementById('btn-start-game').addEventListener('click', (event) => {
+        if (!Game.player || !Game.player.house || !Engine.renderer) {
+          UIManager.toast('لحظة، لا يزال العالم يجهز. انتظر قليلًا ثم حاول مجددًا.');
+          return;
+        }
         AudioSynth.init();
         Game.player.name = document.getElementById('input-player-name').value.trim() || 'البطل';
         Game.player.house.updateSign();
@@ -4650,7 +4699,7 @@
       ['#btn-jump','زر القفز'], ['#btn-context','زر التفاعل'], ['#crosshair','علامة التصويب']
     ],
     readLayout() {
-      try { this.layout = JSON.parse(localStorage.getItem(this.layoutKey) || '{}') || {}; } catch (_) { this.layout = {}; }
+      try { this.layout = JSON.parse(GameStorage.getItem(this.layoutKey) || '{}') || {}; } catch (_) { this.layout = {}; }
     },
     elementFor(key) { return document.querySelector(key); },
     applyLayout() {
@@ -4664,7 +4713,7 @@
       }
     },
     saveLayout() {
-      try { localStorage.setItem(this.layoutKey, JSON.stringify(this.layout)); SaveSystem.save(Game.player, Game.player.house); return true; } catch (_) { return false; }
+      try { GameStorage.setItem(this.layoutKey, JSON.stringify(this.layout)); SaveSystem.save(Game.player, Game.player.house); return true; } catch (_) { return false; }
     },
     getLayoutValue(key) { return this.layout[key] || { x: 0, y: 0, scale: 1 }; },
     applyTargetValue(key) {
@@ -4721,14 +4770,14 @@
       const vol = document.getElementById('set-vol'); if (vol) vol.value = AudioSynth.volume;
       const collect = document.getElementById('set-autocollect'); if (collect) collect.checked = UIManager.autoCollect;
       const orientation = document.getElementById('set-orientation');
-      const pref = st.orientation || localStorage.getItem('brainrot_orientation') || 'auto';
+      const pref = st.orientation || GameStorage.getItem('brainrot_orientation') || 'auto';
       if (orientation) orientation.value = pref;
       this.applyOrientation(pref, false);
       this.applyLayout();
     },
     applyOrientation(pref, requestLock = true) {
       if (!['auto','landscape','portrait'].includes(pref)) pref = 'auto';
-      localStorage.setItem('brainrot_orientation', pref);
+      GameStorage.setItem('brainrot_orientation', pref);
       document.documentElement.dataset.orientationPreference = pref;
       if (!requestLock || pref === 'auto') return;
       if (screen.orientation && typeof screen.orientation.lock === 'function' && document.fullscreenElement) {
@@ -4853,10 +4902,10 @@
       document.getElementById('btn-rebirth-from-req').addEventListener('click', () => { UIManager.closeModal?.('modal-rebirth-req'); document.getElementById('modal-rebirth-req').classList.remove('open'); Game.doRebirth(Game.player); this.renderRebirthRequirements(); });
       document.getElementById('set-orientation').addEventListener('change', e => this.applyOrientation(e.target.value, true));
       document.getElementById('btn-fullscreen-orientation').addEventListener('click', () => this.requestFullscreenOrientation());
-      document.getElementById('btn-save-now').addEventListener('click', () => UIManager.toast(SaveSystem.save(Game.player, Game.player.house) ? '✅ تم حفظ تقدمك بالكامل.' : 'تعذر الحفظ؛ تحقق من مساحة المتصفح.', !localStorage.getItem(SaveSystem.KEY)));
+      document.getElementById('btn-save-now').addEventListener('click', () => UIManager.toast(SaveSystem.save(Game.player, Game.player.house) ? '✅ تم حفظ تقدمك بالكامل.' : 'تعذر الحفظ؛ تحقق من مساحة المتصفح.', !GameStorage.getItem(SaveSystem.KEY)));
       document.getElementById('btn-export-save').addEventListener('click', () => {
         SaveSystem.save(Game.player, Game.player.house);
-        const data = localStorage.getItem(SaveSystem.KEY) || '{}';
+        const data = GameStorage.getItem(SaveSystem.KEY) || '{}';
         const blob = new Blob([data], { type: 'application/json' }); const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = 'brainrot-world-save.json'; a.click(); URL.revokeObjectURL(url);
         UIManager.toast('تم تصدير نسخة احتياطية من الحفظ.');
@@ -5196,7 +5245,10 @@
     }
 
     // FLOOR 2 ACCESS: strictly outside the RIGHT wall. No stair remains inside the house.
-    if (house.stair2?.group) { house.stair2.group.visible = false; house.stair2.group.parent?.remove(house.stair2.group); }
+    if (house.stair2?.group) {
+      house.stair2.group.visible = false;
+      house.stair2.group.parent?.remove(house.stair2.group);
+    }
     if (house.floor2Laser?.parent) house.floor2Laser.parent.remove(house.floor2Laser);
     // Remove only the old internal stair laser collider (keep the ground-floor entrance lock).
     Engine.wallColliders = Engine.wallColliders.filter(c => {
@@ -5206,12 +5258,9 @@
       return !(Math.abs(local.x-10.35)<2.4 && Math.abs(local.z-9.55)<2.4);
     });
 
-    // Cap the abandoned internal floor opening, so the second floor is a continuous deck.
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(4.85,0.44,18.85),ProceduralAssets.materials.marble);
-    cap.name='sealed-old-internal-stair-opening';
-    cap.position.set(10.35,FLOOR2_Y-0.21,1.55); cap.receiveShadow=true; cap.castShadow=true; house.group.add(cap);
+    // The full solid floor deck is built by the final three-floor house constructor.
 
-    const outerStair = addStaircase(house.group,16.6,10.2,-7.15,0.4,FLOOR2_Y,'EXTERIOR-ONLY-right-side-stair-to-floor-2');
+    const outerStair = addStaircase(house.group,17.0,10.2,-7.15,0.4,FLOOR2_Y,'EXTERIOR-ONLY-right-side-stair-to-floor-2');
     outerStair.group.userData.exteriorOnly = true;
     house.stair2 = outerStair;
     house.exteriorStair = outerStair;
@@ -5342,7 +5391,62 @@
     return ent;
   };
 
-  try { localStorage.setItem('brainrot_assets_ready', HOUSE_LAYOUT_V3); } catch(_) {}
+  try { GameStorage.setItem('brainrot_assets_ready', HOUSE_LAYOUT_V3); } catch(_) {}
+
+
+  // V7 locomotion restoration: normal walking uses the original upright gait.
+  // The articulated 15-joint limbs now receive the same walk cycle instead of
+  // being left in their neutral bind pose. Ragdoll remains reserved for hit events.
+  const _animationBeforeV7WalkRestore = AnimationSystem.updateEntity;
+  AnimationSystem.updateEntity = function(ent, dt, t) {
+    _animationBeforeV7WalkRestore.call(this, ent, dt, t);
+    const rig = ent?.rig;
+    if (!rig?.articulatedLimbs || ent.isClimbing) return;
+
+    const ragdollActive = (ent.ragdollTimer || 0) > 0.001 || (ent.ragdollBlend || 0) > 0.035;
+    if (ragdollActive) return;
+
+    const speed = Math.hypot(ent.vx || 0, ent.vz || 0);
+    const walking = !!ent.onGround && speed > 0.16 && (ent.stunTimer || 0) <= 0;
+    const sprinting = walking && !!ent.isSprinting;
+    const gait = walking ? Math.min(1, speed / (sprinting ? 10.5 : 6.5)) : 0;
+    const phase = (ent.walkPhase || 0) + dt * (walking ? (sprinting ? 12.5 : 8.2) * (0.55 + gait * 0.45) : 2.4);
+    ent.walkPhase = phase;
+
+    const fade = 1 - Math.exp(-dt * (walking ? 15 : 10));
+    const swing = walking ? Math.sin(phase) * (sprinting ? 0.72 : 0.52) * gait : 0;
+    const bounce = walking ? Math.abs(Math.sin(phase * 2)) * 0.045 * gait : 0;
+    rig.pelvis.position.y += (1.78 + bounce - rig.pelvis.position.y) * fade * 0.35;
+
+    const applyLimb = (key, primary, secondary = 0) => {
+      const limb = rig.articulatedLimbs[key];
+      if (!limb?.bones?.length) return;
+      const root = limb.bones[0];
+      const joint = limb.bones[4];
+      root.rotation.x += (primary - root.rotation.x) * fade;
+      root.rotation.z += (0 - root.rotation.z) * fade;
+      if (joint) joint.rotation.x += (secondary - joint.rotation.x) * fade;
+      for (let i = 1; i < limb.bones.length; i++) {
+        if (i === 4) continue;
+        const b = limb.bones[i];
+        b.rotation.z += (0 - b.rotation.z) * fade * 0.7;
+      }
+    };
+
+    if (walking) {
+      applyLimb('leftLeg', swing, Math.max(0, -Math.cos(phase)) * 0.22 * gait);
+      applyLimb('rightLeg', -swing, Math.max(0, Math.cos(phase)) * 0.22 * gait);
+      applyLimb('leftArm', -swing * 0.72 - 0.06, -0.08);
+      applyLimb('rightArm', swing * 0.72 - 0.06, -0.08);
+      rig.torsoMesh.rotation.x += ((sprinting ? 0.12 : 0.045) * gait - rig.torsoMesh.rotation.x) * fade * 0.25;
+    } else {
+      for (const key of ['leftLeg','rightLeg','leftArm','rightArm']) applyLimb(key, 0, 0);
+    }
+  };
+
+  // Use a fresh cache key so an old mobile copy cannot reuse stale startup state.
+  if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = 'brainrot-startup-walk-v7';
+  try { GameStorage.setItem('brainrot_assets_ready', 'brainrot-startup-walk-v7'); } catch (_) {}
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
       SaveSystem.save(Game.player, Game.player.house);
@@ -5513,16 +5617,24 @@
     if (this.__enhancedInitialized) return;
     this.__enhancedInitialized = true;
     const saved = SaveSystem.load();
-    const cached = localStorage.getItem('brainrot_assets_ready') === Enhancements.ASSET_VERSION;
+    // Android content:// downloads may deny GameStorage access. Treat storage as optional
+    // so the game can still initialize and the Start button is wired normally.
+    let cached = false;
+    try { cached = GameStorage.getItem('brainrot_assets_ready') === Enhancements.ASSET_VERSION; }
+    catch (storageError) { console.warn('Local storage unavailable; starting without cache.', storageError); }
     const run = () => {
       try {
         _gameInitEnhanced.call(this);
         Enhancements.afterInit(saved);
-        localStorage.setItem('brainrot_assets_ready', Enhancements.ASSET_VERSION);
+        GameStorage.setItem('brainrot_assets_ready', Enhancements.ASSET_VERSION);
         Enhancements.setLoader(100, 'اكتمل التحميل — أهلاً بك!');
         setTimeout(() => Enhancements.hideLoader(), 320);
       } catch (error) {
-        console.error(error); Enhancements.setLoader(100, 'تعذر إكمال التحميل. أعد تحديث الصفحة.');
+        console.error('Game initialization failed:', error);
+        this.__enhancedInitialized = false;
+        Enhancements.showLoader();
+        const reason = String(error?.message || error || 'خطأ غير معروف').slice(0, 110);
+        Enhancements.setLoader(100, `تعذر بدء اللعبة: ${reason}`);
       }
     };
     if (cached) { run(); return; }
@@ -5863,7 +5975,7 @@
       // Hinged transparent glass door. It opens outward toward the exterior stair.
       const pivot = new THREE.Group();
       pivot.name = 'floor-two-right-glass-door-hinge';
-      pivot.position.set(13.85, floorY, doorMin);
+      pivot.position.set(14.12, floorY, doorMin); // leaf sits slightly outside, aligned with the exterior stair landing
       const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.16, doorHeight, doorWidth), glass);
       leaf.position.set(0, doorHeight/2, doorWidth/2);
       leaf.castShadow = true; leaf.receiveShadow = true; pivot.add(leaf);
@@ -5955,30 +6067,38 @@
     return { x:centerX, zStart, zEnd, baseY, topY, width:3.3, group };
   }
   function addLadder(parent, centerX, zStart, zEnd, baseY, topY, label) {
+    // zStart is the fixed ladder plane. zEnd is retained for call compatibility only.
+    const zPlane = zStart;
     const group = new THREE.Group(); group.name = label;
-    const metal = new THREE.MeshStandardMaterial({color:0x64748b, metalness:0.72, roughness:0.28});
-    const run = zStart-zEnd, rise = topY-baseY, angle = Math.atan2(run,rise);
-    const railGeo = new THREE.CylinderGeometry(0.105,0.105,Math.hypot(run,rise),10);
+    const metal = new THREE.MeshStandardMaterial({color:0x64748b,metalness:.78,roughness:.24});
+    const gripMat = new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:.62,roughness:.28});
+    const rise = topY-baseY, midY = baseY+rise/2;
+    const railGeo = new THREE.CylinderGeometry(.11,.11,rise+.9,10);
     for (const side of [-1,1]) {
       const rail = new THREE.Mesh(railGeo,metal);
-      rail.position.set(centerX+side*0.78,baseY+rise/2,(zStart+zEnd)/2);
-      rail.rotation.x = angle; rail.castShadow=true; group.add(rail);
+      rail.position.set(centerX+side*.82,midY+.42,zPlane);
+      rail.castShadow=true; rail.receiveShadow=true; group.add(rail);
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,1.0,8),gripMat);
+      grip.position.set(centerX+side*.82,topY+.42,zPlane);
+      grip.castShadow=true; group.add(grip);
     }
-    for(let i=0;i<=22;i++){
-      const t=i/22;
-      const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,1.58,8),metal);
+    const rungCount = Math.max(24,Math.ceil(rise/.43));
+    for(let i=0;i<=rungCount;i++){
+      const p=i/rungCount;
+      const rung = new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,1.68,8),gripMat);
       rung.rotation.z=Math.PI/2;
-      rung.position.set(centerX,baseY+rise*t,zStart-run*t);
+      rung.position.set(centerX,baseY+.25+rise*p,zPlane);
       rung.castShadow=true; group.add(rung);
     }
+    // A small steel grab frame makes the top exit visible through the square opening.
     for(const side of [-1,1]){
-      const grip=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.0,8),metal);
-      grip.position.set(centerX+side*0.78,topY+0.48,zEnd); group.add(grip);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,1.0,8),metal);
+      handle.position.set(centerX+side*.82,topY+.92,zPlane);
+      group.add(handle);
     }
     parent.add(group);
-    return {x:centerX,zStart,zEnd,baseY,topY,width:1.8,group,isLadder:true};
+    return {x:centerX,z:zPlane,zPlane,zStart:zPlane,zEnd:zPlane,baseY,topY,width:1.9,group,isLadder:true};
   }
-
   function addLaserGate(parent, x, y, z, house, minY, maxY, name) {
     const gate = new THREE.Group(); gate.name = name;
     const red = new THREE.MeshBasicMaterial({ color:0xff1744, transparent:true, opacity:0.88 });
@@ -6045,24 +6165,32 @@
     const floor2 = new THREE.Group(); floor2.name='second-floor-unlock-R2'; house.group.add(floor2);
     const floor3 = new THREE.Group(); floor3.name='third-floor-unlock-R12'; house.group.add(floor3);
     const floorMat = ProceduralAssets.materials.marble;
-    const addDeckWithStairOpening = (parent, y, stairX) => {
-      const slabMat = floorMat, outerX = 13.9, outerZ = 14.75, halfHoleX = 2.4;
-      const holeBack = -7.8, holeFront = 10.9;
-      const leftEnd = stairX - halfHoleX, rightStart = stairX + halfHoleX;
+    // Floor 2 has a continuous ceiling/floor: its only access is the exterior right staircase.
+    const deck2 = new THREE.Mesh(new THREE.BoxGeometry(27.8,.42,29.5),floorMat);
+    deck2.position.set(0,FLOOR2_Y-.21,0); deck2.receiveShadow=true; deck2.castShadow=true; house.group.add(deck2);
+
+    // Floor 3 uses a true square opening centred on the vertical ladder.
+    const addSquareLadderOpening = (parent,y,cx=0,cz=0,holeSize=4.6) => {
+      const half=holeSize/2, outerX=13.9, outerZ=14.75;
       const pieces = [
-        {w:leftEnd + outerX,d:outerZ*2,x:(-outerX + leftEnd)/2,z:0},
-        {w:outerX - rightStart,d:outerZ*2,x:(rightStart + outerX)/2,z:0},
-        {w:outerX*2,d:outerZ-holeFront,x:0,z:(holeFront+outerZ)/2},
-        {w:outerX*2,d:holeBack+outerZ,x:0,z:(holeBack-outerZ)/2}
+        {w:outerX-(cx-half),d:outerZ*2,x:(-outerX+cx-half)/2,z:0},
+        {w:outerX-(cx+half),d:outerZ*2,x:(cx+half+outerX)/2,z:0},
+        {w:holeSize,d:outerZ-(cz+half),x:cx,z:(cz+half+outerZ)/2},
+        {w:holeSize,d:outerZ+(cz-half),x:cx,z:(-outerZ+cz-half)/2}
       ];
-      for (const piece of pieces) {
-        if (piece.w <= .05 || piece.d <= .05) continue;
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(piece.w,.42,piece.d),slabMat);
+      for(const piece of pieces){
+        if(piece.w<=.05||piece.d<=.05) continue;
+        const panel=new THREE.Mesh(new THREE.BoxGeometry(piece.w,.42,piece.d),floorMat);
         panel.position.set(piece.x,y-.21,piece.z); panel.receiveShadow=true; panel.castShadow=true; parent.add(panel);
       }
     };
-    addDeckWithStairOpening(house.group,FLOOR2_Y,10.35);
-    addDeckWithStairOpening(floor2,FLOOR3_Y,-10.35);
+    addSquareLadderOpening(floor2,FLOOR3_Y,0,0,4.6);
+    const ladderHatch = new THREE.Mesh(
+      new THREE.BoxGeometry(4.48,.14,4.48),
+      new THREE.MeshPhysicalMaterial({color:0x8bd7ec,transparent:true,opacity:.42,roughness:.12,metalness:.12,transmission:.18})
+    );
+    ladderHatch.name='square-glass-ladder-hatch-locked-until-R12';
+    ladderHatch.position.set(0,FLOOR3_Y-.11,0); ladderHatch.castShadow=true; floor2.add(ladderHatch);
     const roof3 = new THREE.Mesh(new THREE.BoxGeometry(28,0.5,30),new THREE.MeshStandardMaterial({color:0x263449,roughness:0.45,metalness:0.25}));
     roof3.position.set(0,FLOOR_TOP,0); roof3.castShadow=true; floor3.add(roof3);
     addUpperGlassStory(house,floor2,FLOOR2_Y,FLOOR3_Y,2);
@@ -6089,13 +6217,13 @@
       }
     }
 
-    // Floor decks are split around the stairwells so the stairs remain usable.
-    // Stair 1: on the RIGHT wall. Stair 2: internal stair in floor 2, on the LEFT.
-    const stair2 = addStaircase(floor2,10.35,10.0,-6.7,0.4,FLOOR2_Y,'right-side-stair-to-floor-2');
-    const stair3 = addLadder(floor3,0.0,10.0,-6.7,FLOOR2_Y,FLOOR3_Y,'CENTER-LADDER-to-floor-3');
-    const gate2 = addLaserGate(floor2,10.35,2.25,9.55,house,0.4,4.2,'floor-2-stair-laser');
-    const gate3 = addLaserGate(floor3,-10.35,FLOOR2_Y+2.0,9.55,house,FLOOR2_Y,FLOOR2_Y+4.1,'floor-3-stair-laser');
-    const portal3 = addLaserGate(floor3,-10.35,FLOOR3_Y+1.9,-6.25,house,FLOOR3_Y,FLOOR3_Y+4.0,'floor-3-entry-laser-portal');
+    // Floor 2: the ONLY stair is the exterior stair on the right side of the house.
+    const stair2 = house.exteriorStair;
+    if (!stair2?.group) throw new Error('Exterior right-side stair was not created.');
+    // Floor 3: a vertical, climbable ladder in the exact centre, rising through the square hatch.
+    const stair3 = addLadder(floor2,0,0,0,FLOOR2_Y,FLOOR3_Y+.95,'CENTER-VERTICAL-CLIMB-LADDER-to-floor-3');
+    stair3.group.visible = false;
+    const gate2 = null, gate3 = null, portal3 = null;
     // Add ten individually addressable slots per upper floor.
     const xs=[-7.8,-3.9,0,3.9,7.8], zs=[-7.2,1.0];
     let index=10;
@@ -6105,12 +6233,16 @@
 
     house.floor2= floor2; house.floor3=floor3;
     house.floorY2=FLOOR2_Y; house.floorY3=FLOOR3_Y; house.floorTop=FLOOR_TOP;
-    house.stair2=stair2; house.stair3=stair3;
+    house.stair2=stair2; house.stair3=stair3; house.ladder3=stair3; house.ladderHatch=ladderHatch;
     house.floor2Laser=gate2; house.floor3Laser=gate3; house.floor3Portal=portal3;
     house.syncFloorUnlocks = function(rebirth) {
       const r=Math.max(0,Number(rebirth)||0);
       this.floor2.visible = r>=2;
       this.floor3.visible = r>=12;
+      if (this.exteriorStair?.group) this.exteriorStair.group.visible = r>=2;
+      if (this.upperDoor?.pivot) this.upperDoor.pivot.visible = r>=2;
+      if (this.stair3?.group) this.stair3.group.visible = r>=12;
+      if (this.ladderHatch) this.ladderHatch.visible = r<12;
       const floor2Slots=Math.min(10,Math.max(0,r-1));
       const floor3Slots=Math.min(10,Math.max(0,r-11));
       this.pedestals.forEach((p,i)=>{
@@ -6147,16 +6279,15 @@
       const lx=local.x,lz=local.z;
       if (Math.abs(lx)>19.0 || Math.abs(lz)>14.0) continue; // include the exterior right-side stair
       const base=0.4, f2=h.floorY2||FLOOR2_Y, f3=h.floorY3||FLOOR3_Y;
-      // The right-hand staircase from the ground to floor two can be climbed or descended.
-      if (h.owner && h.owner.rebirth>=2 && Math.abs(lx-(h.stair2?.x??10.35))<1.8 && lz<=10.0 && lz>=-6.7) {
-        const p=THREE.MathUtils.clamp((10.0-lz)/(10.0+6.7),0,1);
-        return base + (f2-base)*p;
+      // The right-hand exterior staircase is the only ground-to-floor-two route.
+      const outsideStair = h.exteriorStair || h.stair2;
+      if (h.owner && h.owner.rebirth>=2 && outsideStair &&
+          Math.abs(lx-outsideStair.x) <= outsideStair.width/2 + .2 &&
+          lz <= outsideStair.zStart + .25 && lz >= outsideStair.zEnd - .25) {
+        const p=THREE.MathUtils.clamp((outsideStair.zStart-lz)/(outsideStair.zStart-outsideStair.zEnd),0,1);
+        return outsideStair.baseY + (outsideStair.topY-outsideStair.baseY)*p;
       }
-      // The internal floor-two staircase connects to floor three.
-      if (h.owner && h.owner.rebirth>=12 && Math.abs(lx-(h.stair3?.x??0.0))<1.8 && lz<=10.0 && lz>=-6.7 && y>=f2-1.7) {
-        const p=THREE.MathUtils.clamp((10.0-lz)/(10.0+6.7),0,1);
-        return f2 + (f3-f2)*p;
-      }
+      // The central ladder is vertical and is handled by explicit climb input, never by a sloped floor.
       if (h.owner && h.owner.rebirth>=12 && y>=f3-1.6) return f3;
       if (h.owner && h.owner.rebirth>=2 && y>=f2-1.6) return f2;
       return _getFloorHeight3F.call(this,x,z);
@@ -6425,12 +6556,13 @@
       if (Math.abs(local.x) > 13.35 || Math.abs(local.z) > 14.0) continue;
       const rebirth = house.owner?.rebirth || 0;
       const ceilings = [
-        { underside: FLOOR2_Y - .42, top: FLOOR2_Y, stairX: house.stair2?.x ?? 10.35, stair: rebirth >= 2 },
-        { underside: FLOOR3_Y - .42, top: FLOOR3_Y, stairX: house.stair3?.x ?? 0.0, stair: rebirth >= 12 },
-        { underside: FLOOR_TOP - .25, top: FLOOR_TOP + .25, stairX: 999, stair: false }
+        { level:2, underside:FLOOR2_Y-.42, top:FLOOR2_Y, stair:false },
+        { level:3, underside:FLOOR3_Y-.42, top:FLOOR3_Y, stair:rebirth>=12 },
+        { level:4, underside:FLOOR_TOP-.25, top:FLOOR_TOP+.25, stair:false }
       ];
       for (const ceiling of ceilings) {
-        const inStairOpening = ceiling.stair && Math.abs(local.x - ceiling.stairX) < 2.65 && local.z >= -7.8 && local.z <= 10.9;
+        const inStairOpening = ceiling.level===3 && ceiling.stair &&
+          Math.abs(local.x-(house.stair3?.x??0))<2.22 && Math.abs(local.z-(house.stair3?.zPlane??0))<2.22;
         if (inStairOpening) continue;
         // Upward crossing: the top of the avatar meets the underside of the slab.
         if (ent.vy > 0 && previousTop <= ceiling.underside && nextTop > ceiling.underside) {
@@ -6451,7 +6583,7 @@
     }
   };
 
-  // Ragdoll is only invoked by confirmed weapon/laser hit handlers.
+  // v4: ragdoll is only invoked by confirmed weapon/laser hit handlers.
   // Walking, running, jumping and trap contact never start the fall animation.
   // Stronger knockback plus a genuine whole-character fall, followed by a damped get-up.
   const _startRagdollV2 = Game.startRagdoll;
@@ -6535,14 +6667,177 @@
     return _placeAdminLockedRestoreV2.call(this, house, ped, def, initialCash);
   };
 
+  // ========================================================================
+  // V5 — TRUE LADDER CLIMBING (not a walkable slope) + dedicated climb motion.
+  // The player must approach the central ladder and push toward it / tap climb.
+  // Forward input climbs up; backward input climbs down.
+  // ========================================================================
+  const LADDER_CLIMB_VERSION = 'brainrot-ladder-climb-v5';
+  function worldToHouseLocal(house,x,z) {
+    house.group.updateMatrixWorld(true);
+    return house.group.worldToLocal(new THREE.Vector3(x,0,z));
+  }
+  function localMoveVector(house,x,z,mx,mz) {
+    const a=worldToHouseLocal(house,x,z);
+    const b=worldToHouseLocal(house,x+mx,z+mz);
+    return {x:b.x-a.x,z:b.z-a.z};
+  }
+  function placeEntityAtLocal(ent,house,lx,lz) {
+    const world=house.group.localToWorld(new THREE.Vector3(lx,0,lz));
+    ent.x=world.x; ent.z=world.z;
+  }
+  function setLadderClimbState(ent,house,side) {
+    const ladder=house.ladder3||house.stair3;
+    ent.isClimbing=true;
+    ent.climbHouse=house;
+    ent.climbSide=side>=0?1:-1;
+    ent.climbPhase=ent.climbPhase||0;
+    ent.climbYaw=house.group.rotation.y+(ent.climbSide>0?Math.PI:0);
+    placeEntityAtLocal(ent,house,ladder.x,ladder.zPlane+ent.climbSide*1.08);
+    ent.vx=ent.vy=ent.vz=0;
+    ent.jumpBuffer=0;
+    ent.onGround=false;
+    ent.climbRequest=false;
+  }
+  const climbActionButton=document.createElement('button');
+  climbActionButton.id='brainrot-v5-climb-button';
+  climbActionButton.type='button';
+  climbActionButton.textContent='🧗 تسلّق السلم';
+  climbActionButton.style.cssText=[
+    'position:fixed','right:18px','bottom:265px','z-index:120','display:none',
+    'padding:12px 14px','border:1px solid rgba(125,211,252,.8)','border-radius:14px',
+    'background:rgba(7,39,59,.92)','color:#fff','font:900 13px system-ui',
+    'box-shadow:0 8px 24px rgba(0,0,0,.32)','backdrop-filter:blur(10px)',
+    'touch-action:manipulation'
+  ].join(';');
+  document.body.appendChild(climbActionButton);
+  climbActionButton.addEventListener('click',()=>{
+    const ent=Game.player, house=ent?.house, ladder=house?.ladder3;
+    if(!ent||!ladder||ent.rebirth<12) return;
+    const p=worldToHouseLocal(house,ent.x,ent.z);
+    const near=Math.abs(p.x-ladder.x)<3.2 && Math.abs(p.z-ladder.zPlane)<4.0 && ent.y>=FLOOR2_Y-1.2 && ent.y<=FLOOR3_Y+1.2;
+    if(!near){UIManager.toast('اقترب من السلم الأوسط أولاً.');return;}
+    setLadderClimbState(ent,house,p.z>=ladder.zPlane?1:-1);
+    UIManager.toast('أمسكت السلم — ادفع للأمام للصعود وللخلف للنزول.');
+  });
+  (function updateLadderButton(){
+    const ent=Game.player,house=ent?.house,ladder=house?.ladder3;
+    let show=false;
+    if(Engine.started&&ent&&ladder&&ent.rebirth>=12&&!ent.isClimbing){
+      const p=worldToHouseLocal(house,ent.x,ent.z);
+      show=Math.abs(p.x-ladder.x)<3.2&&Math.abs(p.z-ladder.zPlane)<4.0&&ent.y>=FLOOR2_Y-1.2&&ent.y<=FLOOR3_Y+1.2;
+    }
+    climbActionButton.style.display=show?'block':'none';
+    requestAnimationFrame(updateLadderButton);
+  })();
+
+  const _moveEntityWithLadderV5=Physics.moveEntity;
+  Physics.moveEntity=function(ent,mx,mz,dt){
+    if(!ent?.isPlayer||!ent.house?.ladder3) return _moveEntityWithLadderV5.call(this,ent,mx,mz,dt);
+    const house=ent.house,ladder=house.ladder3;
+    const rebirth=Number(ent.rebirth)||0;
+    if(rebirth<12){ent.isClimbing=false;ent.climbRequest=false;return _moveEntityWithLadderV5.call(this,ent,mx,mz,dt);}
+    const local=worldToHouseLocal(house,ent.x,ent.z);
+    const move=localMoveVector(house,ent.x,ent.z,mx,mz);
+    const f2=house.floorY2||FLOOR2_Y,f3=house.floorY3||FLOOR3_Y;
+    const near=Math.abs(local.x-ladder.x)<2.8&&Math.abs(local.z-ladder.zPlane)<3.1&&ent.y>=f2-1.0&&ent.y<=f3+1.0;
+
+    // Attach only when the player deliberately pushes into the ladder or taps the climb button.
+    if(!ent.isClimbing&&near){
+      const side=local.z>=ladder.zPlane?1:-1;
+      const pressingInto=move.z*side<-.12;
+      if(ent.climbRequest||pressingInto) {
+        setLadderClimbState(ent,house,side);
+        UIManager.toast('تسلّق السلم — للأمام صعود، للخلف نزول.');
+      }
+    }
+    if(!ent.isClimbing) return _moveEntityWithLadderV5.call(this,ent,mx,mz,dt);
+
+    // While attached, gravity and horizontal walking are suspended; input controls vertical travel.
+    const side=ent.climbSide||1;
+    const push=move.z*side;
+    let climbDir=0;
+    if(push<-.12) climbDir=1;
+    else if(push>.12) climbDir=-1;
+    const climbSpeed=4.65;
+    ent.climbPhase=(ent.climbPhase||0)+dt*(climbDir===0?1.8:8.2);
+    ent.y=THREE.MathUtils.clamp(ent.y+climbDir*climbSpeed*dt,f2,f3);
+    ent.vx=ent.vy=ent.vz=0;
+    ent.jumpBuffer=0;
+    ent.onGround=false;
+    placeEntityAtLocal(ent,house,ladder.x,ladder.zPlane+side*1.08);
+
+    // Step clear of the square hatch at the top and back onto floor two at the bottom.
+    if(climbDir>0&&ent.y>=f3-.015){
+      ent.y=f3; placeEntityAtLocal(ent,house,ladder.x,ladder.zPlane+side*2.55);
+      ent.isClimbing=false; ent.climbRequest=false; ent.onGround=true;
+      UIManager.toast('وصلت إلى الدور الثالث.');
+    } else if(climbDir<0&&ent.y<=f2+.015){
+      ent.y=f2; placeEntityAtLocal(ent,house,ladder.x,ladder.zPlane+side*2.15);
+      ent.isClimbing=false; ent.climbRequest=false; ent.onGround=true;
+      UIManager.toast('نزلت إلى الدور الثاني.');
+    }
+    ent.rig.root.position.set(ent.x,ent.y,ent.z);
+    return;
+  };
+
+  // The climbing pose alternates hand reaches and knee lifts to read as climbing, not walking.
+  const _updateEntityClimbPoseV5=AnimationSystem.updateEntity;
+  AnimationSystem.updateEntity=function(ent,dt,t){
+    _updateEntityClimbPoseV5.call(this,ent,dt,t);
+    if(!ent?.isClimbing||!ent.rig?.articulatedLimbs) return;
+    const rig=ent.rig,phase=ent.climbPhase||0;
+    rig.root.rotation.x=0;
+    rig.root.rotation.z=0;
+    rig.root.rotation.y=ent.climbYaw||rig.root.rotation.y;
+    rig.torsoMesh.rotation.x+=.10+Math.sin(phase*2)*.025;
+    rig.pelvis.rotation.x+=-.06;
+    const leftReach=(Math.sin(phase)+1)*.5;
+    const rightReach=(Math.sin(phase+Math.PI)+1)*.5;
+    for(const [key,reach] of [['leftArm',leftReach],['rightArm',rightReach]]){
+      const limb=rig.articulatedLimbs[key];
+      if(!limb) continue;
+      limb.bones.forEach((bone,i)=>{
+        if(i===0) bone.rotation.x=-.68-.58*reach;
+        else if(i<5) bone.rotation.x=.08+.12*reach;
+        else bone.rotation.x=.025*Math.sin(phase+i*.28+(key==='leftArm'?0:Math.PI));
+        if(i<4) bone.rotation.z+=(key==='leftArm'?-1:1)*.035;
+      });
+    }
+    for(const [key,offset] of [['leftLeg',0],['rightLeg',Math.PI]]){
+      const limb=rig.articulatedLimbs[key];
+      if(!limb) continue;
+      const kick=Math.sin(phase+offset);
+      limb.bones.forEach((bone,i)=>{
+        if(i===0) bone.rotation.x=.48*kick;
+        else if(i<5) bone.rotation.x=-.16*Math.max(0,-kick);
+        else bone.rotation.x=.018*Math.sin(phase+i*.22+offset);
+      });
+    }
+    rig.headJoints?.forEach((joint,i)=>{joint.rotation.x+=Math.sin(phase*.5+i*.15)*.008;});
+    rig.root.position.y=ent.y+Math.sin(phase*2)*.025;
+  };
+
+  // A real hit interrupts ladder climbing and then starts the existing hit-only ragdoll.
+  const _startRagdollClimbAwareV5=Game.startRagdoll;
+  Game.startRagdoll=function(target,source,strength=1){
+    if(target){target.isClimbing=false;target.climbRequest=false;}
+    return _startRagdollClimbAwareV5.call(this,target,source,strength);
+  };
+
+  if(typeof Enhancements!=='undefined') Enhancements.ASSET_VERSION=LADDER_CLIMB_VERSION;
+  try{GameStorage.setItem('brainrot_assets_ready',LADDER_CLIMB_VERSION);}catch(_){}
+
+
   // Give the updated cache a unique version so the browser does not reuse stale game assets.
   const BRAINROT_UPGRADE_VERSION_V2 = 'brainrot-150-admin-glass-roof-ragdoll-v2';
+  // V5 adds an exterior-only second-floor staircase and a true vertical climb ladder.
   if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = BRAINROT_UPGRADE_VERSION_V2;
-  try { localStorage.setItem('brainrot_assets_ready', BRAINROT_UPGRADE_VERSION_V2); } catch(_) {}
+  try { GameStorage.setItem('brainrot_assets_ready', BRAINROT_UPGRADE_VERSION_V2); } catch(_) {}
 
 
   // Persist this revision's asset cache separately from previous cached builds.
-  try { localStorage.setItem('brainrot_assets_ready', BRAINROT_UPGRADE_VERSION_V2); } catch(_) {}
+  try { GameStorage.setItem('brainrot_assets_ready', BRAINROT_UPGRADE_VERSION_V2); } catch(_) {}
 
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
