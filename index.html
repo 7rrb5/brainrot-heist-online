@@ -5445,8 +5445,8 @@
   };
 
   // Use a fresh cache key so an old mobile copy cannot reuse stale startup state.
-  if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = 'brainrot-startup-walk-v7';
-  try { GameStorage.setItem('brainrot_assets_ready', 'brainrot-startup-walk-v7'); } catch (_) {}
+  if (typeof Enhancements !== 'undefined') Enhancements.ASSET_VERSION = 'brainrot-startup-walk-v8';
+  try { GameStorage.setItem('brainrot_assets_ready', 'brainrot-startup-walk-v8'); } catch (_) {}
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
       SaveSystem.save(Game.player, Game.player.house);
@@ -6217,9 +6217,32 @@
       }
     }
 
-    // Floor 2: the ONLY stair is the exterior stair on the right side of the house.
+    // Floor 2: guarantee the exterior right-side stair exists on the final house.
+    // Earlier layout wrappers may be bypassed by another buildHouse wrapper; create
+    // the stair here as a final fallback instead of aborting game startup.
+    if (!house.exteriorStair?.group) {
+      const fallbackStair = addStaircase(
+        house.group, 17.0, 10.2, -7.15, 0.4, FLOOR2_Y,
+        'EXTERIOR-ONLY-right-side-stair-to-floor-2'
+      );
+      fallbackStair.group.userData.exteriorOnly = true;
+      house.exteriorStair = fallbackStair;
+    }
     const stair2 = house.exteriorStair;
-    if (!stair2?.group) throw new Error('Exterior right-side stair was not created.');
+    house.stair2 = stair2;
+
+    // Ensure the outside landing exists even if the earlier layout pass was skipped.
+    if (!house.group.getObjectByName('right-exterior-floor-two-landing')) {
+      const landing = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 0.38, 4.8),
+        ProceduralAssets.materials.marble
+      );
+      landing.name = 'right-exterior-floor-two-landing';
+      landing.position.set(14.85, FLOOR2_Y - 0.19, -7.15);
+      landing.castShadow = true;
+      landing.receiveShadow = true;
+      house.group.add(landing);
+    }
     // Floor 3: a vertical, climbable ladder in the exact centre, rising through the square hatch.
     const stair3 = addLadder(floor2,0,0,0,FLOOR2_Y,FLOOR3_Y+.95,'CENTER-VERTICAL-CLIMB-LADDER-to-floor-3');
     stair3.group.visible = false;
