@@ -4546,8 +4546,8 @@
           if (Math.hypot(ent.x - tr.mesh.position.x, ent.z - tr.mesh.position.z) < 1.48) {
             ent.freezeTimer = Math.max(ent.freezeTimer || 0, 4.0); ent.stunTimer = Math.max(ent.stunTimer || 0, 4.0);
             ent.trapFreezeTimer = 4.0; ent.vx = 0; ent.vz = 0; ent.vy = 0;
-            // Bear-trap contact also gets a short knockdown reaction before the freeze ends.
-            if (typeof Game.startRagdoll === 'function') Game.startRagdoll(ent, tr.owner, 0.82);
+            // Trap contact freezes the character but does not trigger ragdoll.
+            // Ragdoll is reserved for confirmed weapon/laser hit events.
             if (ent.trapTimerSprite) { ent.rig.root.remove(ent.trapTimerSprite); ent.trapTimerSprite = null; }
             ent.trapTimerSprite = ProceduralAssets.makeTextSprite('4.0', '#ffffff', 'rgba(127,29,29,.96)');
             ent.trapTimerSprite.position.set(0, 5.4, 0); ent.trapTimerSprite.scale.set(2.45, .72, 1); ent.trapTimerSprite.renderOrder = 100; ent.rig.root.add(ent.trapTimerSprite);
@@ -5195,8 +5195,8 @@
       else p.worldPadPos.copy(p.group.localToWorld(new THREE.Vector3(0,0.06,2.2)));
     }
 
-    // Replace the old staircase inside floor two with a wide stair outside the RIGHT wall.
-    if (house.stair2?.group) house.stair2.group.visible = false;
+    // FLOOR 2 ACCESS: strictly outside the RIGHT wall. No stair remains inside the house.
+    if (house.stair2?.group) { house.stair2.group.visible = false; house.stair2.group.parent?.remove(house.stair2.group); }
     if (house.floor2Laser?.parent) house.floor2Laser.parent.remove(house.floor2Laser);
     // Remove only the old internal stair laser collider (keep the ground-floor entrance lock).
     Engine.wallColliders = Engine.wallColliders.filter(c => {
@@ -5211,7 +5211,8 @@
     cap.name='sealed-old-internal-stair-opening';
     cap.position.set(10.35,FLOOR2_Y-0.21,1.55); cap.receiveShadow=true; cap.castShadow=true; house.group.add(cap);
 
-    const outerStair = addStaircase(house.group,16.25,10.2,-7.15,0.4,FLOOR2_Y,'exterior-right-stair-to-floor-2');
+    const outerStair = addStaircase(house.group,16.6,10.2,-7.15,0.4,FLOOR2_Y,'EXTERIOR-ONLY-right-side-stair-to-floor-2');
+    outerStair.group.userData.exteriorOnly = true;
     house.stair2 = outerStair;
     house.exteriorStair = outerStair;
     const landing = new THREE.Mesh(new THREE.BoxGeometry(3.8,0.38,4.8),ProceduralAssets.materials.marble);
@@ -5953,6 +5954,31 @@
     parent.add(group);
     return { x:centerX, zStart, zEnd, baseY, topY, width:3.3, group };
   }
+  function addLadder(parent, centerX, zStart, zEnd, baseY, topY, label) {
+    const group = new THREE.Group(); group.name = label;
+    const metal = new THREE.MeshStandardMaterial({color:0x64748b, metalness:0.72, roughness:0.28});
+    const run = zStart-zEnd, rise = topY-baseY, angle = Math.atan2(run,rise);
+    const railGeo = new THREE.CylinderGeometry(0.105,0.105,Math.hypot(run,rise),10);
+    for (const side of [-1,1]) {
+      const rail = new THREE.Mesh(railGeo,metal);
+      rail.position.set(centerX+side*0.78,baseY+rise/2,(zStart+zEnd)/2);
+      rail.rotation.x = angle; rail.castShadow=true; group.add(rail);
+    }
+    for(let i=0;i<=22;i++){
+      const t=i/22;
+      const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,1.58,8),metal);
+      rung.rotation.z=Math.PI/2;
+      rung.position.set(centerX,baseY+rise*t,zStart-run*t);
+      rung.castShadow=true; group.add(rung);
+    }
+    for(const side of [-1,1]){
+      const grip=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.0,8),metal);
+      grip.position.set(centerX+side*0.78,topY+0.48,zEnd); group.add(grip);
+    }
+    parent.add(group);
+    return {x:centerX,zStart,zEnd,baseY,topY,width:1.8,group,isLadder:true};
+  }
+
   function addLaserGate(parent, x, y, z, house, minY, maxY, name) {
     const gate = new THREE.Group(); gate.name = name;
     const red = new THREE.MeshBasicMaterial({ color:0xff1744, transparent:true, opacity:0.88 });
@@ -6066,7 +6092,7 @@
     // Floor decks are split around the stairwells so the stairs remain usable.
     // Stair 1: on the RIGHT wall. Stair 2: internal stair in floor 2, on the LEFT.
     const stair2 = addStaircase(floor2,10.35,10.0,-6.7,0.4,FLOOR2_Y,'right-side-stair-to-floor-2');
-    const stair3 = addStaircase(floor3,-10.35,10.0,-6.7,FLOOR2_Y,FLOOR3_Y,'internal-stair-to-floor-3');
+    const stair3 = addLadder(floor3,0.0,10.0,-6.7,FLOOR2_Y,FLOOR3_Y,'CENTER-LADDER-to-floor-3');
     const gate2 = addLaserGate(floor2,10.35,2.25,9.55,house,0.4,4.2,'floor-2-stair-laser');
     const gate3 = addLaserGate(floor3,-10.35,FLOOR2_Y+2.0,9.55,house,FLOOR2_Y,FLOOR2_Y+4.1,'floor-3-stair-laser');
     const portal3 = addLaserGate(floor3,-10.35,FLOOR3_Y+1.9,-6.25,house,FLOOR3_Y,FLOOR3_Y+4.0,'floor-3-entry-laser-portal');
@@ -6127,7 +6153,7 @@
         return base + (f2-base)*p;
       }
       // The internal floor-two staircase connects to floor three.
-      if (h.owner && h.owner.rebirth>=12 && Math.abs(lx-(h.stair3?.x??-10.35))<1.8 && lz<=10.0 && lz>=-6.7 && y>=f2-1.7) {
+      if (h.owner && h.owner.rebirth>=12 && Math.abs(lx-(h.stair3?.x??0.0))<1.8 && lz<=10.0 && lz>=-6.7 && y>=f2-1.7) {
         const p=THREE.MathUtils.clamp((10.0-lz)/(10.0+6.7),0,1);
         return f2 + (f3-f2)*p;
       }
@@ -6400,7 +6426,7 @@
       const rebirth = house.owner?.rebirth || 0;
       const ceilings = [
         { underside: FLOOR2_Y - .42, top: FLOOR2_Y, stairX: house.stair2?.x ?? 10.35, stair: rebirth >= 2 },
-        { underside: FLOOR3_Y - .42, top: FLOOR3_Y, stairX: house.stair3?.x ?? -10.35, stair: rebirth >= 12 },
+        { underside: FLOOR3_Y - .42, top: FLOOR3_Y, stairX: house.stair3?.x ?? 0.0, stair: rebirth >= 12 },
         { underside: FLOOR_TOP - .25, top: FLOOR_TOP + .25, stairX: 999, stair: false }
       ];
       for (const ceiling of ceilings) {
@@ -6425,6 +6451,8 @@
     }
   };
 
+  // Ragdoll is only invoked by confirmed weapon/laser hit handlers.
+  // Walking, running, jumping and trap contact never start the fall animation.
   // Stronger knockback plus a genuine whole-character fall, followed by a damped get-up.
   const _startRagdollV2 = Game.startRagdoll;
   Game.startRagdoll = function(target, source, strength = 1) {
