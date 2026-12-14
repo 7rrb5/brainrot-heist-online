@@ -5968,6 +5968,17 @@
       effect.rings=rings; effect.clouds=clouds; effect.particles=particles;
       return effect;
     },
+    releaseVortexTarget(ent,effect){
+      if(!ent||!ent.vortexState||ent.vortexState.effect!==effect)return;
+      const dx=ent.x-effect.x,dz=ent.z-effect.z,d=Math.hypot(dx,dz)||1;
+      const nx=dx/d,nz=dz/d,tx=-nz,tz=nx;
+      ent.vx=nx*20+tx*7;ent.vz=nz*20+tz*7;ent.vy=18.5;
+      ent.onGround=false;ent.stunTimer=Math.max(ent.stunTimer||0,0.35);
+      ent.vortexState=null;
+      if(ent.carrying&&Game.dropCarriedBrainrot)Game.dropCarriedBrainrot(ent);
+      if(ent.rig)ent.rig.root.position.set(ent.x,ent.y,ent.z);
+      Engine.spawnSparks(ent.x,ent.y+1.3,ent.z,0xc4b5fd,18);
+    },
     updateVortexTarget(ent,dt,effect) {
       let state=ent.vortexState;
       if(!state || state.effect!==effect) return;
@@ -5981,18 +5992,7 @@
       ent.vx=ent.vy=ent.vz=0;
       ent.onGround=false;
       ent.rig.root.position.set(ent.x,ent.y,ent.z);
-      if(state.elapsed>=2.35){
-        const dx=ent.x-centerX,dz=ent.z-centerZ,d=Math.hypot(dx,dz)||1;
-        const nx=dx/d,nz=dz/d,tx=-nz,tz=nx;
-        ent.vx=nx*20+tx*7;
-        ent.vz=nz*20+tz*7;
-        ent.vy=18.5;
-        ent.onGround=false;
-        ent.stunTimer=Math.max(ent.stunTimer||0,0.35);
-        if(ent.carrying && Game.dropCarriedBrainrot) Game.dropCarriedBrainrot(ent);
-        ent.vortexState=null;
-        Engine.spawnSparks(ent.x,ent.y+1.3,ent.z,0xc4b5fd,18);
-      }
+      if(state.elapsed>=2.35)this.releaseVortexTarget(ent,effect);
     },
     pickTarget(owner,range,cone,aimAssist) {
       const forward=new THREE.Vector3(0,0,1).applyQuaternion(owner.rig.root.quaternion).normalize();
@@ -6082,6 +6082,8 @@
           if(ent.vortexState && ent.vortexState.effect===effect) this.updateVortexTarget(ent,dt,effect);
         }
         if(effect.life<=0){
+          // Never leave an entity locked if the funnel expires before its swirl completes.
+          for(const ent of entities)if(ent&&ent.vortexState&&ent.vortexState.effect===effect)this.releaseVortexTarget(ent,effect);
           this.disposeGroup(effect.root);
           const index=this.vortexes.indexOf(effect);
           if(index>=0)this.vortexes.splice(index,1);
